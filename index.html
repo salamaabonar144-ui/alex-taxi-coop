@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>تاكسي إسكندرية — صحاب ع الطريق</title>
+  <meta name="description" content="لعبة سيارات وتعاون أونلاين بكود في شوارع إسكندرية: سوق تاكسي إسكندرية الأصفر والأسود وصاحبك يساعدك في البنزين والتنظيف وشيل شنط الزباين!" />
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <style>
+    :root {
+      --taxi: #f5b800;
+      --taxi-dark: #c99200;
+      --asphalt: #1b2229;
+      --sea: #0d6e8a;
+      --sea-deep: #094f66;
+      --sand: #edd8a8;
+      --card: rgba(20, 27, 34, 0.88);
+      --card-solid: #161d24;
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f7f4ec;
+      --muted: #b3bec7;
+      --good: #2ecc71;
+      --warn: #f39c12;
+      --bad: #e74c3c;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d4f66;
+      color: var(--text);
+      font-family: 'Segoe UI', 'Noto Sans Arabic', Tahoma, Arial, sans-serif;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+      background: #0d6e8a;
+    }
+
+    /* Overlay Screens */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 35%, rgba(13, 110, 138, 0.55), rgba(10, 22, 30, 0.88));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      overflow-y: auto;
+    }
+    .overlay.hidden { display: none !important; }
+
+    .menu-card {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card-solid);
+      border: 1px solid rgba(245, 184, 0, 0.35);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .taxi-badge {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: var(--taxi);
+      color: #161d24;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      box-shadow: 0 8px 20px rgba(245, 184, 0, 0.35);
+    }
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+    }
+    h1 span { color: var(--taxi); }
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 13px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary {
+      background: var(--taxi);
+      color: #15191d;
+      box-shadow: 0 6px 18px rgba(245, 184, 0, 0.28);
+    }
+    .btn-primary:hover { background: #ffc821; }
+    .btn-sea {
+      background: #138aa8;
+      color: #fff;
+    }
+    .btn-sea:hover { background: #18a0c2; }
+    .btn-dark {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-dark:hover { background: rgba(255, 255, 255, 0.16); }
+    .btn-sm { padding: 8px 12px; font-size: 12px; border-radius: 10px; }
+
+    .join-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .code-input {
+      flex: 1;
+      min-width: 0;
+      background: #0d1318;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--taxi);
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-align: center;
+      text-transform: uppercase;
+      direction: ltr;
+      outline: none;
+    }
+    .code-input:focus { border-color: var(--taxi); }
+
+    .room-box {
+      background: rgba(13, 110, 138, 0.2);
+      border: 1px dashed rgba(245, 184, 0, 0.55);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .room-code-big {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--taxi);
+      letter-spacing: 4px;
+      direction: ltr;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .status-line {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    .tips-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      text-align: right;
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .tips-strip div strong { color: var(--text); }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px;
+    }
+    #hud.hidden { display: none; }
+
+    .hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hud-panel {
+      pointer-events: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+
+    .hud-stats {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .stat-pill.money { color: #ffd447; font-size: 14px; }
+
+    .bars-panel {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+      min-width: 150px;
+    }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .bar-label { width: 48px; color: var(--muted); white-space: nowrap; }
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 99px;
+      transition: width 0.15s ease, background 0.2s ease;
+    }
+
+    .mission-banner {
+      pointer-events: none;
+      margin: 0 auto;
+      background: rgba(20, 27, 34, 0.9);
+      border: 1px solid rgba(245, 184, 0, 0.5);
+      border-radius: 14px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      text-align: center;
+      max-width: 92vw;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+    }
+    .mission-banner span { color: var(--taxi); }
+
+    .hud-actions {
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .icon-btn {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border);
+      color: #fff;
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.2); border-color: var(--taxi); }
+    .icon-btn.gold { background: rgba(245, 184, 0, 0.2); border-color: var(--taxi); color: #ffd447; }
+
+    /* Bottom Row */
+    .hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .emotes-bar {
+      pointer-events: auto;
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 5px 7px;
+      max-width: 340px;
+    }
+    .emote-btn {
+      border: none;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .emote-btn:hover { background: var(--taxi); color: #161d24; }
+
+    .controls-hint {
+      pointer-events: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .controls-hint strong { color: var(--taxi); }
+
+    /* Touch Controls */
+    .touch-controls {
+      position: fixed;
+      inset: auto 0 12px 0;
+      z-index: 25;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 12px;
+      pointer-events: none;
+    }
+    .touch-cluster {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .touch-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 48px);
+      grid-template-rows: repeat(2, 48px);
+      gap: 6px;
+    }
+    .t-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(20, 27, 34, 0.72);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .t-btn.sm { width: 48px; height: 48px; font-size: 17px; }
+    .t-btn.action {
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      background: rgba(245, 184, 0, 0.9);
+      color: #161d24;
+      font-size: 13px;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .t-btn:active, .t-btn.pressed {
+      transform: scale(0.92);
+      background: rgba(245, 184, 0, 0.92);
+      color: #15191d;
+    }
+
+    @media (pointer: coarse), (max-width: 820px) {
+      .touch-controls.active { display: flex; }
+      .controls-hint { display: none; }
+      .emotes-bar { display: none; }
+      .bars-panel { min-width: 120px; }
+    }
+
+    /* Modals (Shop / Code Info) */
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card-solid);
+      border: 1px solid rgba(245, 184, 0, 0.35);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-head h2 { margin: 0; font-size: 18px; color: var(--taxi); }
+    .upgrade-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .upgrade-info strong { display: block; font-size: 14px; }
+    .upgrade-info small { color: var(--muted); font-size: 11px; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translate(-50%, -10px);
+      z-index: 60;
+      background: #151c22;
+      color: #ffd447;
+      border: 1px solid rgba(245, 184, 0, 0.55);
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 22px; }
+      .menu-card { padding: 18px; }
+      .tips-strip { grid-template-columns: 1fr; }
+      .mission-banner { font-size: 11px; padding: 5px 10px; }
+      .hud-panel { padding: 6px 9px; font-size: 11px; }
+      .room-code-big { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Start / Multiplayer Menu -->
+  <div id="menuOverlay" class="overlay">
+    <div class="menu-card">
+      <div class="logo-row">
+        <div class="taxi-badge">🚕</div>
+        <div style="text-align:right">
+          <h1>تاكسي <span>إسكندرية</span></h1>
+          <p class="subtitle">صحاب ع الطريق — خريطة مفتوحة بالكورنيش وستانلي وقايتباي!</p>
+        </div>
+      </div>
+
+      <!-- Main choices -->
+      <div id="menuMain" class="mode-grid">
+        <button id="btnPlayAI" class="btn btn-primary" type="button">
+          <span>🚕</span>
+          <span>العب دلوقتي (صاحبك الذكي بيساعدك)</span>
+        </button>
+
+        <button id="btnPlayLocal" class="btn btn-dark" type="button">
+          <span>👥</span>
+          <span>لاعبين على نفس الجهاز (كيبورد واحد)</span>
+        </button>
+
+        <button id="btnCreateRoom" class="btn btn-sea" type="button">
+          <span>🌐</span>
+          <span>اعمل غرفة أونلاين بكود لصاحبك</span>
+        </button>
+
+        <div class="join-row">
+          <input id="joinCodeInput" class="code-input" type="text" maxlength="8" placeholder="ALX-1234" aria-label="كود الغرفة" />
+          <button id="btnJoinRoom" class="btn btn-sea" type="button" style="white-space:nowrap">
+            دخول بكود
+          </button>
+        </div>
+        <div id="menuStatus" class="status-line"></div>
+      </div>
+
+      <!-- Waiting Room View -->
+      <div id="menuRoom" class="room-box hidden">
+        <div style="font-size:13px;font-weight:700;color:#fff">ابعت الكود ده لصاحبك عشان يدخل معاك:</div>
+        <div id="roomCodeDisplay" class="room-code-big">ALX-0000</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button id="btnCopyCode" class="btn btn-primary btn-sm" type="button">📋 نسخ الكود</button>
+          <button id="btnCopyInvite" class="btn btn-sea btn-sm" type="button">🔗 نسخ رابط الدعوة</button>
+        </div>
+        <div id="roomWaitStatus" class="status-line">جاري انتظار دخول صاحبك... (تقدر تبدأ فوراً وهو يدخل في أي وقت!)</div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:4px">
+          <button id="btnStartHostNow" class="btn btn-primary btn-sm" type="button">ابدأ السواقة الآن 🚕</button>
+          <button id="btnCancelRoom" class="btn btn-dark btn-sm" type="button">رجوع</button>
+        </div>
+      </div>
+
+      <div class="tips-strip">
+        <div><strong>🚕 السواق:</strong> سوق التاكسي على الكورنيش ونزّل الزباين في وجهتهم!</div>
+        <div><strong>🧳 المساعد:</strong> يشيل الشنط، يركب معاك، ينضّف التاكسي، ويفوّل بنزين!</div>
+        <div><strong>⛽ 3 بنزينات:</strong> محطة مصر، سيدي جابر، والمنتزه + مغسلة + ورشة!</div>
+        <div><strong>☕ إضافات:</strong> كشك شاي للتيربو، زباين VIP، ليل/غروب، وتطويرات!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game HUD -->
+  <div id="hud" class="hidden">
+    <div style="display:flex;flex-direction:column;gap:6px;width:100%">
+      <div class="hud-top">
+        <!-- Money & Score -->
+        <div class="hud-panel hud-stats">
+          <div class="stat-pill money">💰 <span id="hudMoney">0</span> ج.م</div>
+          <div class="stat-pill">👥 <span id="hudTrips">0</span> مشوار</div>
+          <div class="stat-pill">⭐ <span id="hudStars">5.0</span></div>
+          <div id="hudRoomPill" class="stat-pill hidden" style="color:#4dd8f5;direction:ltr"></div>
+        </div>
+
+        <!-- Fuel / Clean / HP bars -->
+        <div class="hud-panel bars-panel">
+          <div class="bar-row">
+            <span class="bar-label">⛽ بنزين</span>
+            <div class="bar-track"><div id="barFuel" class="bar-fill" style="background:#2ecc71"></div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">🧽 نظافة</span>
+            <div class="bar-track"><div id="barClean" class="bar-fill" style="background:#3498db"></div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">🔧 حالة</span>
+            <div class="bar-track"><div id="barHp" class="bar-fill" style="background:#f1c40f"></div></div>
+          </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="hud-panel hud-actions">
+          <button id="btnRole" class="icon-btn gold hidden" type="button" title="بدّل الدور">🔄 <span id="hudRoleLabel">سواق</span></button>
+          <button id="btnShop" class="icon-btn gold" type="button">🛠️ تطوير</button>
+          <button id="btnTime" class="icon-btn" type="button" title="تغيير الوقت">☀️ صبح</button>
+          <button id="btnSound" class="icon-btn" type="button" title="الصوت">🔊</button>
+          <button id="btnInviteInGame" class="icon-btn hidden" type="button" title="كود الغرفة">🔗 كود</button>
+          <button id="btnExitMenu" class="icon-btn" type="button" title="القائمة">🏠</button>
+        </div>
+      </div>
+
+      <div id="missionBanner" class="mission-banner">
+        استعد! فيه زبون واقف مستني التاكسي...
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="emotes-bar" aria-label="رسائل سريعة">
+        <button class="emote-btn" data-emote="يلا بينا! 🚕" type="button">يلا!</button>
+        <button class="emote-btn" data-emote="شيل الشنط! 🧳" type="button">شنط!</button>
+        <button class="emote-btn" data-emote="بنزين! ⛽" type="button">بنزين!</button>
+        <button class="emote-btn" data-emote="نضّف التاكسي! 🧽" type="button">نضّف!</button>
+        <button class="emote-btn" data-emote="شاي بالنعناع! ☕" type="button">شاي!</button>
+        <button class="emote-btn" data-emote="عاش يا صاحبي! 🔥" type="button">عاش!</button>
+      </div>
+
+      <div id="controlsHint" class="controls-hint"></div>
+    </div>
+  </div>
+
+  <!-- Mobile Touch Controls -->
+  <div id="touchControls" class="touch-controls">
+    <!-- Left cluster (Driver steer / Helper D-pad) -->
+    <div id="touchDriverLeft" class="touch-cluster">
+      <button class="t-btn" data-key="right" type="button">▶</button>
+      <button class="t-btn" data-key="left" type="button">◀</button>
+    </div>
+    <div id="touchHelperLeft" class="touch-cluster hidden">
+      <div class="touch-pad">
+        <div></div>
+        <button class="t-btn sm" data-key="up" type="button">▲</button>
+        <div></div>
+        <button class="t-btn sm" data-key="right" type="button">▶</button>
+        <button class="t-btn sm" data-key="down" type="button">▼</button>
+        <button class="t-btn sm" data-key="left" type="button">◀</button>
+      </div>
+    </div>
+
+    <!-- Right cluster -->
+    <div id="touchDriverRight" class="touch-cluster">
+      <button class="t-btn sm" id="touchHornBtn" type="button" title="كلاكس">📣</button>
+      <button class="t-btn" data-key="down" type="button" style="background:rgba(231,76,60,0.78)">🛑</button>
+      <button class="t-btn" data-key="up" type="button" style="background:rgba(46,204,113,0.82)">⚡</button>
+    </div>
+    <div id="touchHelperRight" class="touch-cluster hidden">
+      <button class="t-btn sm" id="touchRideBtn" type="button">🚕</button>
+      <button class="t-btn action" id="touchActBtn" type="button">
+        <span style="font-size:20px">✋</span>
+        <span>مساعدة</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Shop Modal -->
+  <div id="shopOverlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>🛠️ ورشة وتطوير التاكسي</h2>
+        <button id="btnCloseShop" class="btn btn-dark btn-sm" type="button">✕</button>
+      </div>
+      <div style="font-size:13px;color:var(--muted)">رصيدك الحالي: <strong id="shopMoney" style="color:var(--taxi)">0</strong> ج.م</div>
+      <div id="shopList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1) WORLD CONFIG — ALEXANDRIA OPEN MAP (2600 x 1800)
+      // ============================================================
+      const WORLD_W = 2600;
+      const WORLD_H = 1800;
+      const SEA_Y = 300; // Sea occupies y < 300 (Mediterranean at the north!)
+      const BEACH_Y = 375;
+
+      // Major horizontal & vertical road bands
+      const H_ROADS = [
+        { y: 410, h: 120, name: 'الكورنيش' },
+        { y: 880, h: 100, name: 'شارع أبو قير' },
+        { y: 1360, h: 100, name: 'الطريق الزراعي' }
+      ];
+      const V_ROADS = [
+        { x: 260, w: 96 },
+        { x: 760, w: 96 },
+        { x: 1260, w: 110 },
+        { x: 1760, w: 96 },
+        { x: 2240, w: 96 }
+      ];
+
+      // Iconic Alexandria landmarks & passenger stops
+      const LANDMARKS = [
+        { id: 'qaitbay', name: 'قلعة قايتباي', x: 308, y: 360, kind: 'citadel', color: '#e6d3ad' },
+        { id: 'mansheya', name: 'المنشية', x: 308, y: 930, kind: 'plaza', color: '#d8c39d' },
+        { id: 'station', name: 'محطة مصر', x: 808, y: 1410, kind: 'station', color: '#e8b98a' },
+        { id: 'biblio', name: 'مكتبة الإسكندرية', x: 1315, y: 470, kind: 'biblio', color: '#7cc7dc' },
+        { id: 'stanley', name: 'كوبري ستانلي', x: 1808, y: 350, kind: 'bridge', color: '#efe2c6' },
+        { id: 'sidigaber', name: 'سيدي جابر', x: 1315, y: 930, kind: 'hub', color: '#d9d2c5' },
+        { id: 'smouha', name: 'سموحة', x: 1808, y: 1410, kind: 'mall', color: '#cfd8dc' },
+        { id: 'montaza', name: 'المنتزه', x: 2288, y: 470, kind: 'palace', color: '#d97a7a' }
+      ];
+
+      // Service stations (Gas, Wash, Garage, Tea Kiosk)
+      const STATIONS = [
+        { id: 'gas1', type: 'gas', name: 'بنزينة المنشية', x: 560, y: 800, r: 78 },
+        { id: 'gas2', type: 'gas', name: 'بنزينة سيدي جابر', x: 1560, y: 800, r: 78 },
+        { id: 'gas3', type: 'gas', name: 'بنزينة المنتزه', x: 2040, y: 600, r: 78 },
+        { id: 'wash1', type: 'wash', name: 'مغسلة ستانلي', x: 1550, y: 585, r: 75 },
+        { id: 'wash2', type: 'wash', name: 'مغسلة محطة مصر', x: 1030, y: 1290, r: 75 },
+        { id: 'fix1', type: 'fix', name: 'ورشة الإبراهيمية', x: 1030, y: 800, r: 75 },
+        { id: 'tea1', type: 'tea', name: 'كشك شاي الكورنيش', x: 960, y: 385, r: 62 },
+        { id: 'tea2', type: 'tea', name: 'قهوة ستانلي', x: 2040, y: 385, r: 62 }
+      ];
+
+      // Decorative city blocks (between roads) — solid colliders drawn as Alexandrian buildings
+      const BUILDINGS = [
+        // Row 1 (between Corniche and Abu Qir)
+        { x: 400, y: 580, w: 300, h: 160, color: '#e5d4b6', roof: '#c4ab86', label: 'بحري' },
+        { x: 900, y: 580, w: 310, h: 160, color: '#d7c3a8', roof: '#b59d7e', label: 'الشاطبي' },
+        { x: 1410, y: 680, w: 300, h: 150, color: '#dfc9aa', roof: '#b89f7c', label: 'رشدي' },
+        { x: 1900, y: 690, w: 290, h: 150, color: '#d9d1c2', roof: '#b3aa9b', label: 'جليم' },
+        // Row 2 (between Abu Qir and Agricultural road)
+        { x: 400, y: 1040, w: 310, h: 260, color: '#d3bf9e', roof: '#ad9777', label: 'محرم بك' },
+        { x: 900, y: 1040, w: 310, h: 200, color: '#dfd2bc', roof: '#baa990', label: 'الإبراهيمية' },
+        { x: 1420, y: 1040, w: 290, h: 260, color: '#d7cec0', roof: '#b0a695', label: 'كليوباترا' },
+        { x: 1900, y: 1040, w: 290, h: 260, color: '#e4d5be', roof: '#bfa888', label: 'لوران' },
+        // Far edges
+        { x: 40, y: 580, w: 175, h: 250, color: '#d5c1a0', roof: '#b09b79' },
+        { x: 40, y: 1040, w: 175, h: 260, color: '#cab899', roof: '#a59275' },
+        { x: 2380, y: 580, w: 175, h: 250, color: '#78a578', roof: '#558055', label: 'حدائق' },
+        { x: 2380, y: 1040, w: 175, h: 260, color: '#78a578', roof: '#558055', label: 'المنتزه' },
+        // South border strip
+        { x: 400, y: 1520, w: 310, h: 210, color: '#cbb99e', roof: '#a69378' },
+        { x: 1420, y: 1520, w: 290, h: 210, color: '#d7cab3', roof: '#b5a68f' },
+        { x: 1900, y: 1520, w: 290, h: 210, color: '#ccbba0', roof: '#a7967a' }
+      ];
+
+      // Palm trees along Corniche & Montaza
+      const PALMS = [];
+      for (let x = 140; x < WORLD_W - 80; x += 155) {
+        if (Math.abs(x - 1315) < 110 || Math.abs(x - 1808) < 130) continue;
+        PALMS.push({ x, y: 382 + (x % 3) * 4 });
+      }
+      for (let x = 2360; x < 2540; x += 65) {
+        for (let y = 610; y < 1260; y += 110) {
+          PALMS.push({ x: x + (y % 2) * 14, y });
+        }
+      }
+
+      // Fishing boats on the sea
+      const BOATS = [
+        { x: 220, y: 155, sp: 16, col: '#fff' },
+        { x: 860, y: 190, sp: -13, col: '#f5b800' },
+        { x: 1520, y: 130, sp: 19, col: '#e85a4f' },
+        { x: 2150, y: 185, sp: -15, col: '#fff' }
+      ];
+
+      // Passenger pickup/drop-off points (on safe roadside spots)
+      const STOPS = [
+        { name: 'قلعة قايتباي', x: 308, y: 465 },
+        { name: 'المنشية', x: 308, y: 930 },
+        { name: 'محطة مصر', x: 808, y: 1410 },
+        { name: 'مكتبة الإسكندرية', x: 1315, y: 470 },
+        { name: 'كوبري ستانلي', x: 1808, y: 465 },
+        { name: 'سيدي جابر', x: 1315, y: 930 },
+        { name: 'سموحة', x: 1808, y: 1410 },
+        { name: 'المنتزه', x: 2288, y: 470 }
+      ];
+
+      const PASSENGER_NAMES = ['أستاذ مجدي', 'الحاج إبراهيم', 'مدام نادية', 'كابتن كريم', 'الأستاذة سارة', 'عم سعيد', 'الدكتور طارق', 'خالد باشا', 'ميس هبة', 'الحجة فاطمة'];
+      const PASSENGER_COLORS = ['#e74c3c', '#9b59b6', '#2ecc71', '#3498db', '#e67e22', '#1abc9c', '#f39c12'];
+
+      // ============================================================
+      // 2) SOUND ENGINE (Web Audio synthesized SFX — zero assets!)
+      // ============================================================
+      let audioCtx = null;
+      let soundOn = true;
+
+      function ensureAudio() {
+        if (!soundOn) return null;
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, dur, type = 'sine', vol = 0.08, endFreq = null) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + dur);
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur);
+      }
+
+      function sfxHorn() {
+        playTone(410, 0.14, 'sawtooth', 0.06, 405);
+        playTone(515, 0.14, 'sawtooth', 0.05, 510);
+        setTimeout(() => {
+          playTone(410, 0.18, 'sawtooth', 0.06, 400);
+          playTone(515, 0.18, 'sawtooth', 0.05, 505);
+        }, 160);
+      }
+      function sfxCoin() {
+        playTone(880, 0.12, 'triangle', 0.09);
+        setTimeout(() => playTone(1320, 0.22, 'triangle', 0.09), 90);
+      }
+      function sfxBag() { playTone(220, 0.1, 'triangle', 0.08, 360); }
+      function sfxClean() { playTone(600, 0.08, 'sine', 0.04, 980); }
+      function sfxGas() { playTone(180, 0.12, 'square', 0.03, 250); }
+      function sfxBump() { playTone(110, 0.14, 'sawtooth', 0.08, 55); }
+      function sfxTea() {
+        playTone(523, 0.1, 'sine', 0.07);
+        setTimeout(() => playTone(659, 0.1, 'sine', 0.07), 80);
+        setTimeout(() => playTone(784, 0.18, 'sine', 0.07), 160);
+      }
+      function sfxWave() {
+        playTone(520, 0.1, 'sine', 0.06, 720);
+      }
+
+      // ============================================================
+      // 3) PERSISTED UPGRADES & HIGH SCORE
+      // ============================================================
+      const SAVE_KEY = 'alex_taxi_coop_save_v1';
+      function loadSave() {
+        try {
+          const d = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+          return {
+            bestMoney: Number(d.bestMoney) || 0,
+            upgrades: Object.assign({ engine: 0, tank: 0, shine: 0, ac: 0 }, d.upgrades || {})
+          };
+        } catch (e) {
+          return { bestMoney: 0, upgrades: { engine: 0, tank: 0, shine: 0, ac: 0 } };
+        }
+      }
+      function persistSave() {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify({
+            bestMoney: Math.max(saved.bestMoney, state.money),
+            upgrades: state.upgrades
+          }));
+        } catch (e) {}
+      }
+      const saved = loadSave();
+
+      const UPGRADE_DEFS = [
+        { key: 'engine', name: 'موتور تيربو إسكندرية', desc: 'سرعة وتسارع أعلى للتاكسي', baseCost: 120, max: 3 },
+        { key: 'tank', name: 'تانك بنزين كبير', desc: 'استهلاك بنزين أقل بكتير', baseCost: 100, max: 3 },
+        { key: 'shine', name: 'نانو سيراميك ضد التراب', desc: 'التاكسي يفضل نضيف مدة أطول', baseCost: 90, max: 3 },
+        { key: 'ac', name: 'تكييف فخم وزينة للتاكسي', desc: 'بقشيش أعلى من كل زبون!', baseCost: 150, max: 3 }
+      ];
+
+      // ============================================================
+      // 4) GAME STATE
+      // ============================================================
+      let mode = 'menu'; // 'ai' | 'local' | 'online_host' | 'online_guest'
+      let myRole = 'driver'; // 'driver' | 'helper'
+      let timeOfDay = 0; // 0 = day, 1 = sunset, 2 = night
+      const TIME_LABELS = ['☀️ صبح', '🌅 غروب', '🌙 ليل'];
+
+      const state = {
+        money: 150,
+        trips: 0,
+        ratingSum: 5,
+        ratingCount: 1,
+        upgrades: Object.assign({}, saved.upgrades),
+        taxi: {
+          x: 1050,
+          y: 470,
+          angle: 0,
+          speed: 0,
+          fuel: 100,
+          clean: 100,
+          hp: 100,
+          turbo: 0,
+          hornTimer: 0,
+          bubble: '',
+          bubbleTimer: 0
+        },
+        helper: {
+          x: 1125,
+          y: 470,
+          inTaxi: false,
+          carrying: 0, // 0 = empty, 1 = carrying suitcase
+          hasTea: false,
+          boostTimer: 0,
+          actionTimer: 0,
+          walkPhase: 0,
+          bubble: '',
+          bubbleTimer: 0
+        },
+        // Active passenger mission
+        mission: null,
+        // Traffic cars
+        traffic: [],
+        // Visual FX
+        particles: [],
+        skids: [],
+        popups: [],
+        time: 0
+      };
+
+      // Generate ambient traffic cars along Alexandria roads
+      function initTraffic() {
+        state.traffic = [
+          { x: 420, y: 440, vx: 115, vy: 0, col: '#e74c3c', len: 48, wid: 24 },
+          { x: 1600, y: 500, vx: -105, vy: 0, col: '#ffffff', len: 48, wid: 24 },
+          { x: 2150, y: 440, vx: 98, vy: 0, col: '#3498db', len: 52, wid: 25 },
+          { x: 700, y: 905, vx: 110, vy: 0, col: '#2ecc71', len: 46, wid: 24 },
+          { x: 1950, y: 955, vx: -115, vy: 0, col: '#f39c12', len: 50, wid: 24 },
+          { x: 500, y: 1385, vx: 120, vy: 0, col: '#ecf0f1', len: 56, wid: 26 },
+          { x: 1700, y: 1435, vx: -110, vy: 0, col: '#9b59b6', len: 46, wid: 24 },
+          { x: 1288, y: 650, vx: 0, vy: 95, col: '#1abc9c', len: 46, wid: 24 },
+          { x: 1342, y: 1180, vx: 0, vy: -95, col: '#e67e22', len: 48, wid: 24 }
+        ];
+      }
+
+      function spawnMission() {
+        const fromIdx = Math.floor(Math.random() * STOPS.length);
+        let toIdx = Math.floor(Math.random() * STOPS.length);
+        while (toIdx === fromIdx) toIdx = Math.floor(Math.random() * STOPS.length);
+
+        const from = STOPS[fromIdx];
+        const to = STOPS[toIdx];
+        const isVip = Math.random() < 0.28;
+        const bagsTotal = isVip ? 3 : (1 + Math.floor(Math.random() * 2));
+        const dist = Math.hypot(to.x - from.x, to.y - from.y);
+        const fare = Math.round((45 + dist * 0.05) * (isVip ? 1.8 : 1));
+
+        state.mission = {
+          phase: 'pickup', // 'pickup' | 'dropoff'
+          fromName: from.name,
+          toName: to.name,
+          px: from.x + (Math.random() * 40 - 20),
+          py: from.y + (Math.random() * 24 - 12),
+          dx: to.x,
+          dy: to.y,
+          bagsGround: bagsTotal,
+          bagsLoaded: 0,
+          bagsTotal,
+          bagsDelivered: 0,
+          isVip,
+          fare,
+          timer: 0,
+          paxName: PASSENGER_NAMES[Math.floor(Math.random() * PASSENGER_NAMES.length)],
+          paxColor: isVip ? '#ffd447' : PASSENGER_COLORS[Math.floor(Math.random() * PASSENGER_COLORS.length)],
+          paxLoaded: false
+        };
+      }
+
+      function resetWorld() {
+        state.money = 150;
+        state.trips = 0;
+        state.ratingSum = 5;
+        state.ratingCount = 1;
+        state.taxi = { x: 1050, y: 470, angle: 0, speed: 0, fuel: 100, clean: 100, hp: 100, turbo: 0, hornTimer: 0, bubble: '', bubbleTimer: 0 };
+        state.helper = { x: 1125, y: 470, inTaxi: false, carrying: 0, hasTea: false, boostTimer: 0, actionTimer: 0, walkPhase: 0, bubble: '', bubbleTimer: 0 };
+        state.particles = [];
+        state.skids = [];
+        state.popups = [];
+        initTraffic();
+        spawnMission();
+      }
+
+      // ============================================================
+      // 5) MULTIPLAYER — PeerJS WEBRTC ROOM CODE
+      // ============================================================
+      let peer = null;
+      let conn = null;
+      let roomCode = '';
+      let peerConnected = false;
+      let lastSyncSent = 0;
+
+      // Remote helper input sent from guest -> host
+      const remoteInput = { up: false, down: false, left: false, right: false, act: false, ride: false, horn: false };
+
+      function genRoomCode() {
+        const num = Math.floor(1000 + Math.random() * 9000);
+        return 'ALX-' + num;
+      }
+
+      function peerIdFor(code) {
+        return 'khaled-alex-taxi-' + code.toLowerCase().replace(/[^a-z0-9]/g, '');
+      }
+
+      function cleanupPeer() {
+        if (conn) { try { conn.close(); } catch (e) {} conn = null; }
+        if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+        peerConnected = false;
+        roomCode = '';
+      }
+
+      function setupConnHandlers(c, isHost) {
+        conn = c;
+        c.on('open', () => {
+          peerConnected = true;
+          showToast(isHost ? '🎉 صاحبك دخل الغرفة! يلا بينا!' : '✅ اتصلت بالغرفة! إنت المساعد!');
+          document.getElementById('roomWaitStatus').textContent = '✅ صاحبك وصل! جاري الدخول...';
+          if (isHost) {
+            mode = 'online_host';
+            myRole = 'driver';
+            sendSnapshot(true);
+            if (!document.getElementById('menuOverlay').classList.contains('hidden')) {
+              enterGame();
+            }
+          } else {
+            mode = 'online_guest';
+            myRole = 'helper';
+            enterGame();
+          }
+          updateHUD();
+        });
+
+        c.on('data', (msg) => {
+          if (!msg || typeof msg !== 'object') return;
+          if (isHost) {
+            if (msg.type === 'input') {
+              Object.assign(remoteInput, msg.data);
+            } else if (msg.type === 'emote') {
+              setBubble(state.helper, msg.text);
+              sfxWave();
+            } else if (msg.type === 'act') {
+              tryHelperAction();
+            } else if (msg.type === 'ride') {
+              toggleHelperRide();
+            }
+          } else {
+            if (msg.type === 'state') {
+              applySnapshot(msg.s);
+            } else if (msg.type === 'toast') {
+              showToast(msg.text);
+            } else if (msg.type === 'sfx') {
+              if (msg.name === 'horn') sfxHorn();
+              else if (msg.name === 'coin') sfxCoin();
+              else if (msg.name === 'bag') sfxBag();
+              else if (msg.name === 'clean') sfxClean();
+              else if (msg.name === 'tea') sfxTea();
+            }
+          }
+        });
+
+        c.on('close', () => {
+          peerConnected = false;
+          showToast('صاحبك خرج من الغرفة!');
+          if (mode === 'online_host') {
+            mode = 'ai';
+            showToast('صاحبك الذكي كمل يساعدك مؤقتاً!');
+          }
+        });
+      }
+
+      function sendSnapshot(force) {
+        if (!conn || !peerConnected || mode !== 'online_host') return;
+        const now = performance.now();
+        if (!force && now - lastSyncSent < 55) return;
+        lastSyncSent = now;
+        try {
+          conn.send({
+            type: 'state',
+            s: {
+              money: state.money,
+              trips: state.trips,
+              ratingSum: state.ratingSum,
+              ratingCount: state.ratingCount,
+              upgrades: state.upgrades,
+              taxi: state.taxi,
+              helper: state.helper,
+              mission: state.mission,
+              traffic: state.traffic,
+              timeOfDay
+            }
+          });
+        } catch (e) {}
+      }
+
+      function applySnapshot(s) {
+        if (!s) return;
+        state.money = s.money;
+        state.trips = s.trips;
+        state.ratingSum = s.ratingSum;
+        state.ratingCount = s.ratingCount;
+        state.upgrades = s.upgrades;
+        Object.assign(state.taxi, s.taxi);
+        Object.assign(state.helper, s.helper);
+        state.mission = s.mission;
+        state.traffic = s.traffic || state.traffic;
+        if (typeof s.timeOfDay === 'number' && s.timeOfDay !== timeOfDay) {
+          timeOfDay = s.timeOfDay;
+          document.getElementById('btnTime').textContent = TIME_LABELS[timeOfDay];
+        }
+      }
+
+      function hostBroadcastSfx(name) {
+        if (conn && peerConnected && mode === 'online_host') {
+          try { conn.send({ type: 'sfx', name }); } catch (e) {}
+        }
+      }
+      function hostBroadcastToast(text) {
+        showToast(text);
+        if (conn && peerConnected && mode === 'online_host') {
+          try { conn.send({ type: 'toast', text }); } catch (e) {}
+        }
+      }
+
+      function createOnlineRoom() {
+        const status = document.getElementById('menuStatus');
+        if (typeof Peer === 'undefined') {
+          status.textContent = '⚠️ مكتبة اللعب أونلاين لم تحمّل — جرّب اللعب مع صاحبك الذكي أو أعد فتح الصفحة بالإنترنت.';
+          return;
+        }
+        cleanupPeer();
+        roomCode = genRoomCode();
+        status.textContent = 'جاري إنشاء الغرفة...';
+        peer = new Peer(peerIdFor(roomCode));
+        peer.on('open', () => {
+          status.textContent = '';
+          mode = 'online_host';
+          myRole = 'driver';
+          resetWorld();
+          document.getElementById('roomCodeDisplay').textContent = roomCode;
+          document.getElementById('menuMain').classList.add('hidden');
+          document.getElementById('menuRoom').classList.remove('hidden');
+        });
+        peer.on('connection', (c) => {
+          setupConnHandlers(c, true);
+        });
+        peer.on('error', (err) => {
+          status.textContent = 'تعذر إنشاء الغرفة (' + (err.type || 'خطأ شبكة') + '). تقدر تلعب فوراً مع صاحبك الذكي!';
+        });
+      }
+
+      function joinOnlineRoom(rawCode) {
+        const status = document.getElementById('menuStatus');
+        const cleaned = rawCode.trim().toUpperCase();
+        if (!cleaned || cleaned.length < 4) {
+          status.textContent = 'اكتب كود الغرفة الأول (مثل: ALX-1234)';
+          return;
+        }
+        if (typeof Peer === 'undefined') {
+          status.textContent = '⚠️ مكتبة اللعب أونلاين غير متاحة حالياً — جرّب اللعب مع صاحبك الذكي!';
+          return;
+        }
+        cleanupPeer();
+        roomCode = cleaned;
+        status.textContent = 'جاري الاتصال بالغرفة ' + cleaned + '...';
+        peer = new Peer();
+        peer.on('open', () => {
+          const c = peer.connect(peerIdFor(cleaned), { reliable: true });
+          setupConnHandlers(c, false);
+        });
+        peer.on('error', () => {
+          status.textContent = 'ملقيناش غرفة بالكود ده. اتأكد إن صاحبك فتح الغرفة وابعتلك الكود الصح!';
+        });
+      }
+
+      // ============================================================
+      // 6) INPUT HANDLING (Keyboard + Mobile Touch)
+      // ============================================================
+      const keys = {};
+      const touchKeys = { up: false, down: false, left: false, right: false };
+
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+          e.preventDefault();
+        }
+        if (mode === 'menu') return;
+
+        if (k === ' ') {
+          triggerHorn();
+        } else if (k === 'e' || k === 'u') {
+          if (mode === 'online_guest') {
+            if (conn && peerConnected) conn.send({ type: 'act' });
+          } else {
+            tryHelperAction();
+          }
+        } else if (k === 'r' || k === 'o' || k === 'f') {
+          if (mode === 'online_guest') {
+            if (conn && peerConnected) conn.send({ type: 'ride' });
+          } else {
+            toggleHelperRide();
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      // Touch controls binding
+      document.querySelectorAll('.t-btn[data-key]').forEach((btn) => {
+        const key = btn.getAttribute('data-key');
+        const onDown = (ev) => { ev.preventDefault(); touchKeys[key] = true; btn.classList.add('pressed'); ensureAudio(); };
+        const onUp = (ev) => { ev.preventDefault(); touchKeys[key] = false; btn.classList.remove('pressed'); };
+        btn.addEventListener('pointerdown', onDown);
+        btn.addEventListener('pointerup', onUp);
+        btn.addEventListener('pointerleave', onUp);
+        btn.addEventListener('pointercancel', onUp);
+      });
+
+      document.getElementById('touchHornBtn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        triggerHorn();
+      });
+      document.getElementById('touchActBtn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (mode === 'online_guest') {
+          if (conn && peerConnected) conn.send({ type: 'act' });
+        } else {
+          tryHelperAction();
+        }
+      });
+      document.getElementById('touchRideBtn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (mode === 'online_guest') {
+          if (conn && peerConnected) conn.send({ type: 'ride' });
+        } else {
+          toggleHelperRide();
+        }
+      });
+
+      function triggerHorn() {
+        state.taxi.hornTimer = 0.45;
+        setBubble(state.taxi, 'توووت توووت! 📣');
+        sfxHorn();
+        hostBroadcastSfx('horn');
+      }
+
+      // ============================================================
+      // 7) HELPERS & PARTICLES
+      // ============================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function setBubble(ent, text, dur = 2.2) {
+        ent.bubble = text;
+        ent.bubbleTimer = dur;
+      }
+
+      function addPopup(x, y, text, color = '#ffd447') {
+        state.popups.push({ x, y, text, color, life: 1.4, vy: -34 });
+      }
+
+      function spawnBurst(x, y, color, count = 8, speed = 70) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = speed * (0.4 + Math.random() * 0.8);
+          state.particles.push({
+            x, y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            life: 0.45 + Math.random() * 0.35,
+            size: 3 + Math.random() * 5,
+            color
+          });
+        }
+      }
+
+      function getNearestStation(x, y, typeFilter = null) {
+        let best = null, bestD = 9999;
+        for (const st of STATIONS) {
+          if (typeFilter && st.type !== typeFilter) continue;
+          const d = Math.hypot(x - st.x, y - st.y);
+          if (d < st.r + 36 && d < bestD) { best = st; bestD = d; }
+        }
+        return best;
+      }
+
+      function collideRect(x, y, radius) {
+        // World borders (north is sea!)
+        if (y < SEA_Y + 55 + radius) return true;
+        if (y > WORLD_H - 30 - radius) return true;
+        if (x < 30 + radius) return true;
+        if (x > WORLD_W - 30 - radius) return true;
+        for (const b of BUILDINGS) {
+          const cx = Math.max(b.x, Math.min(x, b.x + b.w));
+          const cy = Math.max(b.y, Math.min(y, b.y + b.h));
+          if (Math.hypot(x - cx, y - cy) < radius) return true;
+        }
+        return false;
+      }
+
+      // ============================================================
+      // 8) HELPER ACTIONS (BAGS, CLEAN, GAS, REPAIR, TEA, RIDE)
+      // ============================================================
+      function toggleHelperRide() {
+        const h = state.helper;
+        const t = state.taxi;
+        if (h.inTaxi) {
+          h.inTaxi = false;
+          h.x = t.x + Math.cos(t.angle + Math.PI / 2) * 44;
+          h.y = t.y + Math.sin(t.angle + Math.PI / 2) * 44;
+          setBubble(h, 'نزلت أساعدك! 💪', 1.4);
+        } else {
+          if (Math.hypot(h.x - t.x, h.y - t.y) < 95) {
+            if (h.carrying > 0 && state.mission && state.mission.phase === 'pickup') {
+              // Automatically load suitcase when hopping in!
+              state.mission.bagsLoaded += h.carrying;
+              h.carrying = 0;
+              sfxBag();
+              hostBroadcastSfx('bag');
+              addPopup(t.x, t.y - 36, 'شنطة اترصّت! 🧳', '#ffd447');
+            }
+            h.inTaxi = true;
+            setBubble(h, 'يلا يا أسطى! 🚕', 1.2);
+          } else {
+            showToast('قرّب من التاكسي عشان تركب!');
+          }
+        }
+      }
+
+      function tryHelperAction() {
+        const h = state.helper;
+        const t = state.taxi;
+        const m = state.mission;
+
+        if (h.inTaxi) {
+          toggleHelperRide();
+          return;
+        }
+
+        // 1) Tea kiosk boost
+        const tea = getNearestStation(h.x, h.y, 'tea');
+        if (tea) {
+          h.boostTimer = 14;
+          t.turbo = 9;
+          sfxTea();
+          hostBroadcastSfx('tea');
+          setBubble(h, 'شاي بالنعناع! تيربو! ☕', 2);
+          addPopup(h.x, h.y - 32, 'تيربو + سرعة! ☕🔥', '#2ecc71');
+          spawnBurst(h.x, h.y, '#2ecc71', 12, 85);
+          return;
+        }
+
+        // 2) Pick up suitcase from ground during pickup phase
+        if (m && m.phase === 'pickup' && h.carrying === 0 && m.bagsGround > 0) {
+          const dPax = Math.hypot(h.x - m.px, h.y - m.py);
+          if (dPax < 95) {
+            h.carrying = 1;
+            m.bagsGround -= 1;
+            sfxBag();
+            hostBroadcastSfx('bag');
+            setBubble(h, 'شيلت الشنطة! 🧳', 1.5);
+            addPopup(h.x, h.y - 30, 'شنطة معاك!', '#ffd447');
+            return;
+          }
+        }
+
+        // 3) Put suitcase into taxi trunk
+        const dTaxi = Math.hypot(h.x - t.x, h.y - t.y);
+        if (m && m.phase === 'pickup' && h.carrying > 0 && dTaxi < 105) {
+          m.bagsLoaded += h.carrying;
+          h.carrying = 0;
+          sfxBag();
+          hostBroadcastSfx('bag');
+          setBubble(h, 'تمام في الشنطة! ✅', 1.5);
+          addPopup(t.x, t.y - 35, `الشنط: ${m.bagsLoaded}/${m.bagsTotal}`, '#ffd447');
+          spawnBurst(t.x, t.y, '#f5b800', 8, 60);
+          return;
+        }
+
+        // 4) Unload suitcase at dropoff
+        if (m && m.phase === 'dropoff' && dTaxi < 110 && m.bagsDelivered < m.bagsTotal) {
+          const dDest = Math.hypot(t.x - m.dx, t.y - m.dy);
+          if (dDest < 170) {
+            m.bagsDelivered = m.bagsTotal;
+            m.bagsLoaded = 0;
+            sfxBag();
+            hostBroadcastSfx('bag');
+            addPopup(m.dx, m.dy - 40, 'كل الشنط اتنزّلت! 🧳✨', '#2ecc71');
+            completeDropoff();
+            return;
+          }
+        }
+
+        // 5) Gas station refuel near taxi
+        const gasSt = getNearestStation(t.x, t.y, 'gas') || getNearestStation(h.x, h.y, 'gas');
+        if (gasSt && dTaxi < 130 && t.fuel < 99) {
+          t.fuel = Math.min(100, t.fuel + 32);
+          sfxGas();
+          setBubble(h, 'بنزين زيادة! ⛽', 1.4);
+          addPopup(t.x, t.y - 32, 'بنزين +32% ⛽', '#2ecc71');
+          spawnBurst(t.x, t.y, '#2ecc71', 8, 55);
+          return;
+        }
+
+        // 6) Repair at garage or quick wrench near taxi
+        const fixSt = getNearestStation(t.x, t.y, 'fix');
+        if (dTaxi < 115 && t.hp < 98) {
+          const amt = fixSt ? 45 : 18;
+          t.hp = Math.min(100, t.hp + amt);
+          sfxClean();
+          setBubble(h, fixSt ? 'اتصلّحت زي الفل! 🔧' : 'تظبيط سريع! 🔧', 1.4);
+          addPopup(t.x, t.y - 32, `تصليح +${amt}% 🔧`, '#f1c40f');
+          spawnBurst(t.x, t.y, '#f1c40f', 10, 65);
+          return;
+        }
+
+        // 7) Clean / Wash taxi anywhere (faster at car wash!)
+        if (dTaxi < 115 && t.clean < 99) {
+          const washSt = getNearestStation(t.x, t.y, 'wash');
+          const amt = washSt ? 55 : 28;
+          t.clean = Math.min(100, t.clean + amt);
+          sfxClean();
+          hostBroadcastSfx('clean');
+          setBubble(h, 'نضيفة زي الفل! ✨', 1.4);
+          addPopup(t.x, t.y - 32, `نظافة +${amt}% 🧽`, '#4dd8f5');
+          spawnBurst(t.x, t.y, '#7ee8fa', 12, 75);
+          return;
+        }
+
+        setBubble(h, 'مفيش حاجة هنا!', 1.0);
+      }
+
+      function completeDropoff() {
+        const m = state.mission;
+        if (!m) return;
+        const cleanBonus = state.taxi.clean > 70 ? 25 : 0;
+        const bagBonus = m.bagsTotal * 12;
+        const acBonus = state.upgrades.ac * 18;
+        const total = m.fare + cleanBonus + bagBonus + acBonus;
+        state.money += total;
+        state.trips += 1;
+
+        const tripStars = Math.max(2, Math.min(5,
+          3.5 + (state.taxi.clean > 65 ? 0.8 : -0.5) + (state.taxi.hp > 60 ? 0.7 : -0.4)
+        ));
+        state.ratingSum += tripStars;
+        state.ratingCount += 1;
+
+        sfxCoin();
+        hostBroadcastSfx('coin');
+        hostBroadcastToast(`💰 وصلت ${m.paxName}! أخدت ${total} ج.م (بقشيش +${cleanBonus + bagBonus + acBonus})`);
+        addPopup(state.taxi.x, state.taxi.y - 46, `+${total} ج.م 💰`, '#ffd447');
+        spawnBurst(state.taxi.x, state.taxi.y, '#ffd447', 16, 100);
+        setBubble(state.taxi, 'تسلم يا أسطى! ⭐', 2.2);
+        persistSave();
+        spawnMission();
+      }
+
+      // ============================================================
+      // 9) AI HELPER (runs seamlessly in 'ai' mode!)
+      // ============================================================
+      function updateAIHelper(dt) {
+        const h = state.helper;
+        const t = state.taxi;
+        const m = state.mission;
+
+        const moveSpeed = 165 * (h.boostTimer > 0 ? 1.45 : 1);
+        let tx = t.x + 60, ty = t.y + 42;
+        let wantAct = false;
+
+        if (m && m.phase === 'pickup' && m.bagsGround > 0 && h.carrying === 0) {
+          if (h.inTaxi && Math.hypot(t.x - m.px, t.y - m.py) < 160) toggleHelperRide();
+          if (!h.inTaxi) {
+            tx = m.px; ty = m.py;
+            if (Math.hypot(h.x - m.px, h.y - m.py) < 55) wantAct = true;
+          }
+        } else if (m && m.phase === 'pickup' && h.carrying > 0) {
+          tx = t.x; ty = t.y;
+          if (Math.hypot(h.x - t.x, h.y - t.y) < 75) wantAct = true;
+        } else if (m && m.phase === 'dropoff' && Math.hypot(t.x - m.dx, t.y - m.dy) < 155 && Math.abs(t.speed) < 35) {
+          if (h.inTaxi) toggleHelperRide();
+          tx = t.x; ty = t.y;
+          wantAct = true;
+        } else if (!h.inTaxi && Math.hypot(t.x - h.x, t.y - h.y) < 110 && Math.abs(t.speed) < 28 && (t.clean < 62 || (getNearestStation(t.x, t.y, 'gas') && t.fuel < 85) || (getNearestStation(t.x, t.y, 'fix') && t.hp < 85))) {
+          tx = t.x + Math.cos(t.angle + Math.PI / 2) * 44;
+          ty = t.y + Math.sin(t.angle + Math.PI / 2) * 44;
+          if (Math.hypot(h.x - t.x, h.y - t.y) < 88) wantAct = true;
+        } else if (Math.abs(t.speed) > 95 && Math.hypot(t.x - h.x, t.y - h.y) < 280) {
+          if (!h.inTaxi) {
+            tx = t.x; ty = t.y;
+            if (Math.hypot(h.x - t.x, h.y - t.y) < 85) toggleHelperRide();
+          }
+        } else if (!h.inTaxi && Math.hypot(t.x - h.x, t.y - h.y) > 220) {
+          tx = t.x; ty = t.y;
+          if (Math.hypot(h.x - t.x, h.y - t.y) < 85) toggleHelperRide();
+        }
+
+        if (h.inTaxi) {
+          h.x = t.x; h.y = t.y;
+          return;
+        }
+
+        const dx = tx - h.x, dy = ty - h.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 14) {
+          const nx = h.x + (dx / d) * moveSpeed * dt;
+          const ny = h.y + (dy / d) * moveSpeed * dt;
+          if (!collideRect(nx, ny, 14)) { h.x = nx; h.y = ny; }
+          h.walkPhase += dt * 11;
+        }
+        h.actionTimer -= dt;
+        if (wantAct && h.actionTimer <= 0) {
+          tryHelperAction();
+          h.actionTimer = 0.75;
+        }
+      }
+
+      // ============================================================
+      // 10) MAIN SIMULATION LOOP
+      // ============================================================
+      function update(dt) {
+        if (mode === 'menu') {
+          state.time += dt;
+          return;
+        }
+        state.time += dt;
+
+        // Guest only animates FX & sends input to host
+        if (mode === 'online_guest') {
+          const inp = {
+            up: !!(keys['w'] || keys['arrowup'] || touchKeys.up),
+            down: !!(keys['s'] || keys['arrowdown'] || touchKeys.down),
+            left: !!(keys['a'] || keys['arrowleft'] || touchKeys.left),
+            right: !!(keys['d'] || keys['arrowright'] || touchKeys.right)
+          };
+          if (conn && peerConnected) {
+            try { conn.send({ type: 'input', data: inp }); } catch (e) {}
+          }
+          updateFX(dt);
+          return;
+        }
+
+        const t = state.taxi;
+        const h = state.helper;
+
+        // ---- Driver Input ----
+        const drvUp = (mode === 'local' ? !!(keys['w'] || keys['arrowup']) : !!(keys['w'] || keys['arrowup'] || touchKeys.up));
+        const drvDown = (mode === 'local' ? !!(keys['s'] || keys['arrowdown']) : !!(keys['s'] || keys['arrowdown'] || touchKeys.down));
+        const drvLeft = (mode === 'local' ? !!(keys['a'] || keys['arrowleft']) : !!(keys['a'] || keys['arrowleft'] || touchKeys.left));
+        const drvRight = (mode === 'local' ? !!(keys['d'] || keys['arrowright']) : !!(keys['d'] || keys['arrowright'] || touchKeys.right));
+
+        const maxSpeed = (290 + state.upgrades.engine * 48) * (t.turbo > 0 ? 1.28 : 1) * (t.fuel <= 0.1 ? 0.32 : 1);
+        const accel = 320 + state.upgrades.engine * 45;
+        const friction = 2.6;
+
+        if (drvUp) t.speed += accel * dt;
+        else if (drvDown) t.speed -= accel * 0.72 * dt;
+        else t.speed -= t.speed * Math.min(1, friction * dt);
+
+        t.speed = Math.max(-135, Math.min(maxSpeed, t.speed));
+
+        const steerStrength = (Math.min(1, Math.abs(t.speed) / 90)) * (t.speed >= 0 ? 1 : -1);
+        const turnRate = 2.85;
+        if (drvLeft) t.angle -= turnRate * steerStrength * dt;
+        if (drvRight) t.angle += turnRate * steerStrength * dt;
+
+        // Move taxi with collision
+        const nx = t.x + Math.cos(t.angle) * t.speed * dt;
+        const ny = t.y + Math.sin(t.angle) * t.speed * dt;
+        if (!collideRect(nx, ny, 24)) {
+          t.x = nx;
+          t.y = ny;
+        } else {
+          if (Math.abs(t.speed) > 90) {
+            t.hp = Math.max(10, t.hp - 3.5);
+            sfxBump();
+            spawnBurst(nx, ny, '#f5b800', 6, 65);
+          }
+          t.speed *= -0.35;
+        }
+
+        // Skid marks on sharp turns
+        if ((drvLeft || drvRight) && Math.abs(t.speed) > 190 && Math.random() < 0.55) {
+          state.skids.push({ x: t.x, y: t.y, life: 1.8 });
+          if (state.skids.length > 90) state.skids.shift();
+        }
+
+        // Consume fuel & cleanliness as you drive
+        const movingFactor = Math.abs(t.speed) / 260;
+        const fuelSave = 1 - state.upgrades.tank * 0.18;
+        const dirtSave = 1 - state.upgrades.shine * 0.22;
+        if (movingFactor > 0.08) {
+          t.fuel = Math.max(0, t.fuel - movingFactor * 1.15 * fuelSave * dt);
+          t.clean = Math.max(0, t.clean - movingFactor * 1.55 * dirtSave * dt);
+        }
+
+        // Passive slow station services when driver parks inside
+        const stUnder = getNearestStation(t.x, t.y);
+        if (stUnder && Math.abs(t.speed) < 35) {
+          if (stUnder.type === 'gas' && t.fuel < 100) {
+            t.fuel = Math.min(100, t.fuel + (h.inTaxi ? 11 : 18) * dt);
+          } else if (stUnder.type === 'wash' && t.clean < 100) {
+            t.clean = Math.min(100, t.clean + 22 * dt);
+          } else if (stUnder.type === 'fix' && t.hp < 100) {
+            t.hp = Math.min(100, t.hp + 20 * dt);
+          } else if (stUnder.type === 'tea' && t.turbo < 3) {
+            t.turbo = 8;
+            sfxTea();
+            addPopup(t.x, t.y - 35, 'شاي إسكندرية! تيربو! ☕', '#2ecc71');
+          }
+        }
+
+        if (t.turbo > 0) t.turbo = Math.max(0, t.turbo - dt);
+        if (t.hornTimer > 0) t.hornTimer = Math.max(0, t.hornTimer - dt);
+        if (t.bubbleTimer > 0) t.bubbleTimer -= dt;
+        if (h.bubbleTimer > 0) h.bubbleTimer -= dt;
+        if (h.boostTimer > 0) h.boostTimer = Math.max(0, h.boostTimer - dt);
+
+        // ---- Helper Update ----
+        if (mode === 'ai') {
+          updateAIHelper(dt);
+        } else if (mode === 'local') {
+          updateManualHelper(dt, keys['i'], keys['k'], keys['j'], keys['l']);
+        } else if (mode === 'online_host') {
+          updateManualHelper(dt, remoteInput.up, remoteInput.down, remoteInput.left, remoteInput.right);
+        }
+
+        // ---- Traffic Update ----
+        for (const car of state.traffic) {
+          car.x += car.vx * dt;
+          car.y += car.vy * dt;
+          if (car.vx > 0 && car.x > WORLD_W + 60) car.x = -60;
+          if (car.vx < 0 && car.x < -60) car.x = WORLD_W + 60;
+          if (car.vy > 0 && car.y > WORLD_H + 60) car.y = SEA_Y + 80;
+          if (car.vy < 0 && car.y < SEA_Y + 70) car.y = WORLD_H + 50;
+
+          if (Math.hypot(car.x - t.x, car.y - t.y) < 38) {
+            if (Math.abs(t.speed) > 65) {
+              t.hp = Math.max(10, t.hp - 5);
+              t.clean = Math.max(0, t.clean - 4);
+              sfxBump();
+              addPopup(t.x, t.y - 30, 'خبطة! روح الورشة!', '#e74c3c');
+              spawnBurst((car.x + t.x) / 2, (car.y + t.y) / 2, '#fff', 6, 70);
+            }
+            const ang = Math.atan2(t.y - car.y, t.x - car.x);
+            t.x += Math.cos(ang) * 18;
+            t.y += Math.sin(ang) * 18;
+            t.speed *= 0.35;
+          }
+        }
+
+        // ---- Mission Logic ----
+        const m = state.mission;
+        if (m) {
+          m.timer += dt;
+          if (m.phase === 'pickup') {
+            const dT = Math.hypot(t.x - m.px, t.y - m.py);
+            // Driver stops near passenger: passenger hops in automatically!
+            if (dT < 105 && Math.abs(t.speed) < 60 && !m.paxLoaded) {
+              m.paxLoaded = true;
+              sfxWave();
+              setBubble(t, `على ${m.toName} يا أسطى!`, 2.2);
+              addPopup(m.px, m.py - 32, 'الزبون ركب! 🚕', '#2ecc71');
+            }
+            // Start dropoff once passenger loaded AND all bags loaded (or if taxi drives away with pax, auto-load reminder)
+            if (m.paxLoaded && m.bagsLoaded >= m.bagsTotal) {
+              m.phase = 'dropoff';
+              if (mode === 'ai' && !h.inTaxi) toggleHelperRide();
+              hostBroadcastToast(`🚀 يلا على ${m.toName}! (${m.fare} ج.م)`);
+            } else if (m.paxLoaded && m.bagsLoaded < m.bagsTotal && dT > 190 && mode === 'ai') {
+              // Ensure solo player never gets softlocked
+              m.bagsGround = 0;
+              m.bagsLoaded = m.bagsTotal;
+              m.phase = 'dropoff';
+            }
+          } else if (m.phase === 'dropoff') {
+            const dDest = Math.hypot(t.x - m.dx, t.y - m.dy);
+            if (dDest < 135 && Math.abs(t.speed) < 42) {
+              // Dropoff completes once stopped (helper unloads bags automatically or quickly)
+              completeDropoff();
+            }
+          }
+        }
+
+        updateFX(dt);
+        sendSnapshot(false);
+      }
+
+      function updateManualHelper(dt, up, down, left, right) {
+        const h = state.helper;
+        const t = state.taxi;
+        if (h.inTaxi) {
+          h.x = t.x; h.y = t.y;
+          return;
+        }
+        let vx = (right ? 1 : 0) - (left ? 1 : 0);
+        let vy = (down ? 1 : 0) - (up ? 1 : 0);
+        const mag = Math.hypot(vx, vy);
+        if (mag > 0) {
+          vx /= mag; vy /= mag;
+          const sp = 185 * (h.boostTimer > 0 ? 1.4 : 1) * (h.carrying > 0 ? 0.86 : 1);
+          const nx = h.x + vx * sp * dt;
+          const ny = h.y + vy * sp * dt;
+          if (!collideRect(nx, ny, 14)) { h.x = nx; h.y = ny; }
+          h.walkPhase += dt * 12;
+        }
+      }
+
+      function updateFX(dt) {
+        for (const b of BOATS) {
+          b.x += b.sp * dt;
+          if (b.sp > 0 && b.x > WORLD_W + 70) b.x = -70;
+          if (b.sp < 0 && b.x < -70) b.x = WORLD_W + 70;
+        }
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+        for (let i = state.skids.length - 1; i >= 0; i--) {
+          state.skids[i].life -= dt;
+          if (state.skids[i].life <= 0) state.skids.splice(i, 1);
+        }
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const p = state.popups[i];
+          p.y += p.vy * dt; p.life -= dt;
+          if (p.life <= 0) state.popups.splice(i, 1);
+        }
+      }
+
+      // ============================================================
+      // 11) RENDERING — ALEXANDRIA CORNICHE + LANDMARKS + TAXI
+      // ============================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      let viewW = 800, viewH = 600;
+      const cam = { x: 1050, y: 470 };
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function render() {
+        // Camera follows active player (driver or helper)
+        const target = (myRole === 'helper' && !state.helper.inTaxi) ? state.helper : state.taxi;
+        cam.x += (target.x - cam.x) * 0.1;
+        cam.y += (target.y - cam.y) * 0.1;
+        const offX = viewW / 2 - cam.x;
+        const offY = viewH / 2 - cam.y;
+
+        ctx.save();
+        ctx.fillStyle = '#d4c39e';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.translate(offX, offY);
+
+        // 1) Mediterranean Sea + Animated Waves
+        const seaGrad = ctx.createLinearGradient(0, 0, 0, SEA_Y);
+        seaGrad.addColorStop(0, timeOfDay === 2 ? '#052233' : (timeOfDay === 1 ? '#134e6f' : '#0b6d94'));
+        seaGrad.addColorStop(1, timeOfDay === 2 ? '#0c3e59' : (timeOfDay === 1 ? '#1f7a8c' : '#18a0c2'));
+        ctx.fillStyle = seaGrad;
+        ctx.fillRect(-400, -300, WORLD_W + 800, SEA_Y + 300);
+
+        // Animated sea ripples
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 2;
+        for (let row = 45; row < SEA_Y - 12; row += 44) {
+          for (let x = -40; x < WORLD_W + 40; x += 140) {
+            const wx = x + Math.sin(state.time * 1.4 + row * 0.1) * 18;
+            ctx.beginPath();
+            ctx.moveTo(wx, row);
+            ctx.quadraticCurveTo(wx + 22, row - 6, wx + 44, row);
+            ctx.stroke();
+          }
+        }
+
+        // Boats
+        for (const b of BOATS) {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.fillStyle = b.col;
+          ctx.beginPath();
+          ctx.moveTo(-24, -6); ctx.lineTo(24, -6); ctx.lineTo(14, 9); ctx.lineTo(-14, 9); ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#0d4f66';
+          ctx.fillRect(-8, -14, 16, 8);
+          ctx.restore();
+        }
+
+        // Sandy beach & sea wall
+        ctx.fillStyle = '#edd8a8';
+        ctx.fillRect(-400, SEA_Y, WORLD_W + 800, BEACH_Y - SEA_Y);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-400, SEA_Y - 4, WORLD_W + 800, 6); // foam line
+        // Corniche promenade wall
+        ctx.fillStyle = '#d9ccb2';
+        ctx.fillRect(0, BEACH_Y - 12, WORLD_W, 48);
+
+        // Beach umbrellas at Stanley & Gleem
+        const umbColors = ['#e74c3c', '#3498db', '#f5b800', '#2ecc71'];
+        for (let i = 0; i < 12; i++) {
+          const ux = 1480 + i * 75;
+          if (Math.abs(ux - 1808) < 95) continue;
+          ctx.fillStyle = umbColors[i % umbColors.length];
+          ctx.beginPath();
+          ctx.arc(ux, 336 + (i % 2) * 10, 15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2) Ground sidewalk base
+        ctx.fillStyle = '#cfc3a7';
+        ctx.fillRect(0, 410, WORLD_W, WORLD_H - 410);
+
+        // 3) Roads
+        ctx.fillStyle = '#2d343d';
+        for (const r of H_ROADS) {
+          ctx.fillRect(0, r.y, WORLD_W, r.h);
+        }
+        for (const r of V_ROADS) {
+          ctx.fillRect(r.x, 410, r.w, WORLD_H - 410);
+        }
+
+        // Dashed lane markings
+        ctx.strokeStyle = 'rgba(255, 224, 130, 0.72)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([22, 22]);
+        for (const r of H_ROADS) {
+          ctx.beginPath();
+          ctx.moveTo(0, r.y + r.h / 2);
+          ctx.lineTo(WORLD_W, r.y + r.h / 2);
+          ctx.stroke();
+        }
+        for (const r of V_ROADS) {
+          ctx.beginPath();
+          ctx.moveTo(r.x + r.w / 2, 410);
+          ctx.lineTo(r.x + r.w / 2, WORLD_H);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Skid marks
+        for (const s of state.skids) {
+          ctx.fillStyle = `rgba(15,18,22,${Math.min(0.4, s.life * 0.25)})`;
+          ctx.fillRect(s.x - 4, s.y - 4, 8, 8);
+        }
+
+        // 4) Service Stations (Gas, Wash, Garage, Tea)
+        for (const st of STATIONS) {
+          ctx.save();
+          ctx.translate(st.x, st.y);
+          const col = st.type === 'gas' ? '#2ecc71' : (st.type === 'wash' ? '#3498db' : (st.type === 'fix' ? '#f39c12' : '#c07a45'));
+          const ico = st.type === 'gas' ? '⛽' : (st.type === 'wash' ? '🧽' : (st.type === 'fix' ? '🔧' : '☕'));
+          ctx.fillStyle = 'rgba(22,29,36,0.72)';
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(-58, -42, 116, 84, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = 'bold 24px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ico, 0, -10);
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 12px "Segoe UI", Tahoma, sans-serif';
+          ctx.fillText(st.name, 0, 20);
+          ctx.restore();
+        }
+
+        // 5) City Buildings
+        for (const b of BUILDINGS) {
+          ctx.fillStyle = 'rgba(0,0,0,0.2)';
+          ctx.fillRect(b.x + 8, b.y + 8, b.w, b.h);
+          ctx.fillStyle = b.color;
+          ctx.fillRect(b.x, b.y, b.w, b.h);
+          ctx.fillStyle = b.roof;
+          ctx.fillRect(b.x + 10, b.y + 10, b.w - 20, b.h - 20);
+          if (b.label) {
+            ctx.fillStyle = 'rgba(255,255,255,0.68)';
+            ctx.font = 'bold 16px "Segoe UI", Tahoma, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 5);
+          }
+        }
+
+        // 6) Iconic Landmarks
+        for (const lm of LANDMARKS) {
+          ctx.save();
+          ctx.translate(lm.x, lm.y);
+          if (lm.kind === 'citadel') {
+            ctx.fillStyle = '#e6d3ad';
+            ctx.fillRect(-52, -55, 104, 62);
+            ctx.fillStyle = '#c4a875';
+            ctx.fillRect(-62, -62, 22, 22);
+            ctx.fillRect(40, -62, 22, 22);
+            ctx.fillRect(-20, -76, 40, 24);
+          } else if (lm.kind === 'biblio') {
+            ctx.fillStyle = '#2980b9';
+            ctx.beginPath(); ctx.ellipse(0, -45, 58, 30, -0.1, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#d4f1f9'; ctx.lineWidth = 3; ctx.stroke();
+          } else if (lm.kind === 'bridge') {
+            // Stanley Bridge towers
+            ctx.fillStyle = '#efe2c6';
+            ctx.fillRect(-90, -100, 180, 18);
+            ctx.fillRect(-75, -138, 22, 42);
+            ctx.fillRect(53, -138, 22, 42);
+            ctx.fillStyle = '#8b5e3c';
+            ctx.fillRect(-78, -144, 28, 10);
+            ctx.fillRect(50, -144, 28, 10);
+          } else if (lm.kind === 'palace') {
+            ctx.fillStyle = '#d97a7a';
+            ctx.fillRect(-56, -68, 112, 44);
+            ctx.fillStyle = '#f5e1c8';
+            ctx.beginPath(); ctx.arc(0, -68, 22, Math.PI, 0); ctx.fill();
+          }
+          // Landmark sign
+          ctx.fillStyle = 'rgba(20,27,34,0.82)';
+          ctx.beginPath();
+          ctx.roundRect(-60, -18, 120, 24, 8);
+          ctx.fill();
+          ctx.fillStyle = '#ffd447';
+          ctx.font = 'bold 12px "Segoe UI", Tahoma, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(lm.name, 0, -6);
+          ctx.restore();
+        }
+
+        // Palm trees
+        for (const p of PALMS) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.fillStyle = 'rgba(0,0,0,0.16)';
+          ctx.beginPath(); ctx.ellipse(6, 6, 18, 12, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#2e7d32';
+          for (let i = 0; i < 6; i++) {
+            ctx.save();
+            ctx.rotate((i * Math.PI) / 3 + Math.sin(state.time * 1.6 + p.x) * 0.05);
+            ctx.beginPath(); ctx.ellipse(12, 0, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+          ctx.fillStyle = '#6d4c41';
+          ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // 7) Active Mission Markers (Passenger / Bags / Destination)
+        const m = state.mission;
+        if (m) {
+          const pulse = 1 + Math.sin(state.time * 5) * 0.14;
+          if (m.phase === 'pickup') {
+            // Glowing pickup zone
+            ctx.strokeStyle = m.isVip ? '#ffd447' : '#2ecc71';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(m.px, m.py, 38 * pulse, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Passenger sprite if not loaded yet
+            if (!m.paxLoaded) {
+              ctx.fillStyle = m.paxColor;
+              ctx.beginPath(); ctx.arc(m.px, m.py, 11, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#f5cba7';
+              ctx.beginPath(); ctx.arc(m.px, m.py - 12, 7, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#fff';
+              ctx.font = 'bold 12px "Segoe UI", Tahoma, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText((m.isVip ? '⭐ ' : '') + m.paxName, m.px, m.py - 28);
+            }
+            // Suitcases waiting on ground
+            for (let i = 0; i < m.bagsGround; i++) {
+              const bx = m.px + 22 + i * 16;
+              const by = m.py + 8;
+              ctx.fillStyle = '#8b4513';
+              ctx.strokeStyle = '#ffd447';
+              ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.roundRect(bx - 7, by - 6, 14, 12, 3); ctx.fill(); ctx.stroke();
+            }
+          } else {
+            // Dropoff glowing zone
+            ctx.fillStyle = 'rgba(245, 184, 0, 0.2)';
+            ctx.strokeStyle = '#ffd447';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(m.dx, m.dy, 54 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 14px "Segoe UI", Tahoma, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`🏁 نزّل هنا: ${m.toName}`, m.dx, m.dy - 64);
+          }
+        }
+
+        // 8) Traffic Cars
+        for (const car of state.traffic) {
+          ctx.save();
+          ctx.translate(car.x, car.y);
+          const ang = Math.atan2(car.vy, car.vx);
+          ctx.rotate(ang);
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.fillRect(-car.len / 2 + 3, -car.wid / 2 + 4, car.len, car.wid);
+          ctx.fillStyle = car.col;
+          ctx.beginPath(); ctx.roundRect(-car.len / 2, -car.wid / 2, car.len, car.wid, 6); ctx.fill();
+          ctx.fillStyle = '#1e272e';
+          ctx.fillRect(-car.len / 4, -car.wid / 2 + 3, car.len * 0.45, car.wid - 6);
+          ctx.restore();
+        }
+
+        // 9) Alexandria Yellow & Black Taxi
+        drawTaxi(state.taxi);
+
+        // 10) Helper Friend Character
+        if (!state.helper.inTaxi) {
+          drawHelper(state.helper);
+        }
+
+        // 11) Particles & Popups
+        for (const p of state.particles) {
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        for (const pop of state.popups) {
+          ctx.globalAlpha = Math.max(0, Math.min(1, pop.life));
+          ctx.font = 'bold 14px "Segoe UI", Tahoma, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#111';
+          ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating bubbles
+        drawBubble(state.taxi.x, state.taxi.y - 42, state.taxi.bubble, state.taxi.bubbleTimer);
+        if (!state.helper.inTaxi) {
+          drawBubble(state.helper.x, state.helper.y - 34, state.helper.bubble, state.helper.bubbleTimer);
+        }
+
+        ctx.restore();
+
+        // Day / Sunset / Night tint overlay
+        if (timeOfDay === 1) {
+          ctx.fillStyle = 'rgba(255, 130, 50, 0.16)';
+          ctx.fillRect(0, 0, viewW, viewH);
+        } else if (timeOfDay === 2) {
+          ctx.fillStyle = 'rgba(8, 18, 38, 0.44)';
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+
+        // Off-screen target arrow guide
+        if (mode !== 'menu' && m) {
+          const tx = m.phase === 'pickup' ? m.px : m.dx;
+          const ty = m.phase === 'pickup' ? m.py : m.dy;
+          const sx = tx + offX, sy = ty + offY;
+          if (sx < 40 || sx > viewW - 40 || sy < 70 || sy > viewH - 70) {
+            const ang = Math.atan2(ty - cam.y, tx - cam.x);
+            const r = Math.min(viewW, viewH) * 0.36;
+            const ax = viewW / 2 + Math.cos(ang) * r;
+            const ay = viewH / 2 + Math.sin(ang) * r;
+            ctx.save();
+            ctx.translate(ax, ay);
+            ctx.rotate(ang);
+            ctx.fillStyle = m.phase === 'pickup' ? '#2ecc71' : '#ffd447';
+            ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -11); ctx.lineTo(-6, 0); ctx.lineTo(-10, 11); ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Mini-map (top-left on desktop / small bottom-right corner on mobile)
+        if (mode !== 'menu') drawMinimap();
+      }
+
+      function drawTaxi(t) {
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.rotate(t.angle);
+
+        // Headlights glow at sunset/night
+        if (timeOfDay >= 1) {
+          const grad = ctx.createLinearGradient(25, 0, 150, 0);
+          grad.addColorStop(0, 'rgba(255, 240, 160, 0.5)');
+          grad.addColorStop(1, 'rgba(255, 240, 160, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(26, -12); ctx.lineTo(150, -52); ctx.lineTo(150, 52); ctx.lineTo(26, 12);
+          ctx.closePath(); ctx.fill();
+        }
+
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.beginPath(); ctx.roundRect(-27, -14, 58, 32, 8); ctx.fill();
+
+        // Body (classic Alexandria black + yellow taxi!)
+        ctx.fillStyle = '#181c20';
+        ctx.beginPath(); ctx.roundRect(-29, -15, 58, 30, 8); ctx.fill();
+        ctx.fillStyle = '#f5b800';
+        ctx.fillRect(-16, -15, 32, 30);
+
+        // Checker stripe along sides
+        ctx.fillStyle = '#181c20';
+        for (let i = -14; i < 14; i += 6) {
+          ctx.fillRect(i, -15, 3, 3);
+          ctx.fillRect(i + 3, 12, 3, 3);
+        }
+
+        // Windshield & rear glass
+        ctx.fillStyle = '#5da9c9';
+        ctx.fillRect(8, -11, 10, 22);
+        ctx.fillRect(-20, -10, 8, 20);
+
+        // Roof light "TAXI"
+        ctx.fillStyle = (state.mission && state.mission.phase === 'pickup') ? '#2ecc71' : '#ffe066';
+        ctx.fillRect(-4, -7, 8, 14);
+
+        // Dust/dirt overlay if clean is low!
+        if (t.clean < 75) {
+          ctx.fillStyle = `rgba(110, 85, 55, ${(1 - t.clean / 100) * 0.55})`;
+          ctx.beginPath(); ctx.roundRect(-29, -15, 58, 30, 8); ctx.fill();
+        }
+
+        // Horn ring FX
+        if (t.hornTimer > 0) {
+          ctx.strokeStyle = `rgba(255, 212, 71, ${t.hornTimer * 2})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(28, 0, (0.5 - t.hornTimer) * 90, -0.8, 0.8); ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawHelper(h) {
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        const bob = Math.sin(h.walkPhase) * 2.5;
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.beginPath(); ctx.ellipse(0, 10, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Shirt (bright teal so easy to spot!)
+        ctx.fillStyle = h.boostTimer > 0 ? '#2ecc71' : '#18a0c2';
+        ctx.beginPath(); ctx.arc(0, bob, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+        // Head
+        ctx.fillStyle = '#f5cba7';
+        ctx.beginPath(); ctx.arc(0, -10 + bob, 7, 0, Math.PI * 2); ctx.fill();
+
+        // Carrying suitcase overhead
+        if (h.carrying > 0) {
+          ctx.fillStyle = '#8b4513';
+          ctx.strokeStyle = '#ffd447';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(-9, -29 + bob, 18, 12, 3); ctx.fill(); ctx.stroke();
+        }
+
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 11px "Segoe UI", Tahoma, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('صاحبك', 0, 26);
+        ctx.restore();
+      }
+
+      function drawBubble(x, y, text, timer) {
+        if (!text || timer <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, timer);
+        ctx.font = 'bold 12px "Segoe UI", Tahoma, sans-serif';
+        const w = Math.max(60, ctx.measureText(text).width + 20);
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.roundRect(x - w / 2, y - 24, w, 24, 9); ctx.fill();
+        ctx.fillStyle = '#161d24';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y - 12);
+        ctx.restore();
+      }
+
+      function drawMinimap() {
+        const mw = viewW < 600 ? 112 : 156;
+        const mh = mw * (WORLD_H / WORLD_W);
+        const mx = 12;
+        const my = viewH - mh - (window.matchMedia('(pointer: coarse)').matches ? 96 : 16);
+
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.fillStyle = 'rgba(15, 22, 28, 0.85)';
+        ctx.strokeStyle = 'rgba(245, 184, 0, 0.5)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(0, 0, mw, mh, 10); ctx.fill(); ctx.stroke();
+
+        const sx = mw / WORLD_W, sy = mh / WORLD_H;
+        // Sea strip
+        ctx.fillStyle = '#0d6e8a';
+        ctx.fillRect(2, 2, mw - 4, SEA_Y * sy);
+        // Gas stations
+        for (const st of STATIONS) {
+          ctx.fillStyle = st.type === 'gas' ? '#2ecc71' : (st.type === 'wash' ? '#3498db' : '#f39c12');
+          ctx.fillRect(st.x * sx - 2, st.y * sy - 2, 4, 4);
+        }
+        // Mission target
+        if (state.mission) {
+          const tx = state.mission.phase === 'pickup' ? state.mission.px : state.mission.dx;
+          const ty = state.mission.phase === 'pickup' ? state.mission.py : state.mission.dy;
+          ctx.fillStyle = state.mission.phase === 'pickup' ? '#2ecc71' : '#ffd447';
+          ctx.beginPath(); ctx.arc(tx * sx, ty * sy, 4, 0, Math.PI * 2); ctx.fill();
+        }
+        // Taxi dot
+        ctx.fillStyle = '#f5b800';
+        ctx.beginPath(); ctx.arc(state.taxi.x * sx, state.taxi.y * sy, 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 12) HUD & SHOP UI
+      // ============================================================
+      function updateHUD() {
+        document.getElementById('hudMoney').textContent = Math.floor(state.money);
+        document.getElementById('hudTrips').textContent = state.trips;
+        document.getElementById('hudStars').textContent = (state.ratingSum / Math.max(1, state.ratingCount)).toFixed(1);
+
+        const setBar = (id, val, color) => {
+          const el = document.getElementById(id);
+          el.style.width = Math.max(0, Math.min(100, val)) + '%';
+          el.style.background = val < 25 ? '#e74c3c' : (val < 55 ? '#f39c12' : color);
+        };
+        setBar('barFuel', state.taxi.fuel, '#2ecc71');
+        setBar('barClean', state.taxi.clean, '#3498db');
+        setBar('barHp', state.taxi.hp, '#f1c40f');
+
+        const mb = document.getElementById('missionBanner');
+        const m = state.mission;
+        if (m) {
+          if (m.phase === 'pickup') {
+            mb.innerHTML = m.paxLoaded
+              ? `🧳 <span>${m.paxName}</span> في التاكسي — باقي تحميل الشنط: <span>${m.bagsLoaded}/${m.bagsTotal}</span>`
+              : `📍 روح عند <span>${m.fromName}</span> خُد ${m.isVip ? '⭐ زبون VIP ' : ''}<span>${m.paxName}</span> (${m.bagsTotal} شنط • ${m.fare} ج.م)`;
+          } else {
+            mb.innerHTML = `🏁 وصّل <span>${m.paxName}</span> إلى <span>${m.toName}</span>! (${m.fare} ج.م + بقشيش)`;
+          }
+        }
+
+        // Low warning hint
+        if (state.taxi.fuel < 22) mb.innerHTML += ' • <span style="color:#ff6b6b">⛽ بنزين قليل!</span>';
+        else if (state.taxi.clean < 25) mb.innerHTML += ' • <span style="color:#4dd8f5">🧽 التاكسي متسخ!</span>';
+
+        const isRoom = !!roomCode;
+        document.getElementById('hudRoomPill').classList.toggle('hidden', !isRoom);
+        document.getElementById('hudRoomPill').textContent = isRoom ? `🔑 ${roomCode}` : '';
+        document.getElementById('btnInviteInGame').classList.toggle('hidden', !isRoom);
+
+        document.getElementById('btnRole').classList.toggle('hidden', mode !== 'ai');
+        document.getElementById('hudRoleLabel').textContent = myRole === 'driver' ? 'سواق' : 'مساعد';
+
+        // Touch controls switch
+        const tc = document.getElementById('touchControls');
+        const isHelper = myRole === 'helper';
+        tc.classList.toggle('active', mode !== 'menu');
+        document.getElementById('touchDriverLeft').classList.toggle('hidden', isHelper);
+        document.getElementById('touchDriverRight').classList.toggle('hidden', isHelper);
+        document.getElementById('touchHelperLeft').classList.toggle('hidden', !isHelper);
+        document.getElementById('touchHelperRight').classList.toggle('hidden', !isHelper);
+
+        const ch = document.getElementById('controlsHint');
+        if (mode === 'local') {
+          ch.innerHTML = '<strong>السواق:</strong> WASD/الأسهم + Space كلاكس &nbsp;|&nbsp; <strong>المساعد:</strong> IJKL + U مساعدة + O اركب';
+        } else if (mode === 'online_guest') {
+          ch.innerHTML = '<strong>إنت المساعد:</strong> WASD/الأسهم للحركة • <strong>E</strong> شنطة/تنظيف/بنزين • <strong>R</strong> اركب التاكسي';
+        } else {
+          ch.innerHTML = '<strong>السواقة:</strong> WASD أو الأسهم • <strong>Space</strong> كلاكس • <strong>E</strong> مساعدة سريعة • <strong>R</strong> اركب/انزل';
+        }
+      }
+
+      function renderShop() {
+        document.getElementById('shopMoney').textContent = Math.floor(state.money);
+        const list = document.getElementById('shopList');
+        list.innerHTML = '';
+        for (const u of UPGRADE_DEFS) {
+          const lvl = state.upgrades[u.key] || 0;
+          const cost = u.baseCost + lvl * 110;
+          const row = document.createElement('div');
+          row.className = 'upgrade-item';
+          row.innerHTML = `
+            <div class="upgrade-info">
+              <strong>${u.name} (مستوى ${lvl}/${u.max})</strong>
+              <small>${u.desc}</small>
+            </div>
+            <button class="btn btn-sm ${lvl >= u.max ? 'btn-dark' : 'btn-primary'}" ${lvl >= u.max ? 'disabled' : ''}>
+              ${lvl >= u.max ? 'أقصى مستوى ✓' : cost + ' ج.م'}
+            </button>
+          `;
+          if (lvl < u.max) {
+            row.querySelector('button').addEventListener('click', () => {
+              if (state.money < cost) {
+                showToast('الفلوس مش كفاية، وصّل زبون كمان!');
+                return;
+              }
+              state.money -= cost;
+              state.upgrades[u.key] = lvl + 1;
+              sfxCoin();
+              persistSave();
+              renderShop();
+              updateHUD();
+              showToast(`✅ تم تطوير: ${u.name}!`);
+            });
+          }
+          list.appendChild(row);
+        }
+      }
+
+      function enterGame() {
+        document.getElementById('menuOverlay').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        ensureAudio();
+        updateHUD();
+      }
+
+      function copyText(txt, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => showToast('انسخ الكود: ' + txt));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = txt; document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); showToast(msg); } catch (e) {}
+          ta.remove();
+        }
+      }
+
+      // ============================================================
+      // 13) EVENT LISTENERS
+      // ============================================================
+      document.getElementById('btnPlayAI').addEventListener('click', () => {
+        cleanupPeer();
+        mode = 'ai';
+        myRole = 'driver';
+        resetWorld();
+        enterGame();
+        showToast('يلا بينا يا أسطى! صاحبك الذكي جاهز معاك 🚕');
+      });
+
+      document.getElementById('btnPlayLocal').addEventListener('click', () => {
+        cleanupPeer();
+        mode = 'local';
+        myRole = 'driver';
+        resetWorld();
+        enterGame();
+        showToast('لاعب 1: الأسهم/WASD — لاعب 2: IJKL + U!');
+      });
+
+      document.getElementById('btnCreateRoom').addEventListener('click', createOnlineRoom);
+      document.getElementById('btnJoinRoom').addEventListener('click', () => {
+        joinOnlineRoom(document.getElementById('joinCodeInput').value);
+      });
+      document.getElementById('btnCopyCode').addEventListener('click', () => copyText(roomCode, '✅ تم نسخ الكود: ' + roomCode));
+      document.getElementById('btnCopyInvite').addEventListener('click', () => {
+        const base = location.hostname.includes('htmlpreview.github.io')
+          ? location.href.split('#')[0]
+          : (location.href.split('?')[0].split('#')[0] + '?room=' + encodeURIComponent(roomCode));
+        const txt = location.hostname.includes('htmlpreview.github.io')
+          ? `ادخل معايا لعبة تاكسي إسكندرية بكود: ${roomCode}\n${base}`
+          : base;
+        copyText(txt, '🔗 تم نسخ رابط الدعوة لصاحبك!');
+      });
+      document.getElementById('btnStartHostNow').addEventListener('click', enterGame);
+      document.getElementById('btnCancelRoom').addEventListener('click', () => {
+        cleanupPeer();
+        document.getElementById('menuRoom').classList.add('hidden');
+        document.getElementById('menuMain').classList.remove('hidden');
+      });
+
+      document.getElementById('btnTime').addEventListener('click', () => {
+        timeOfDay = (timeOfDay + 1) % 3;
+        document.getElementById('btnTime').textContent = TIME_LABELS[timeOfDay];
+      });
+      document.getElementById('btnSound').addEventListener('click', (e) => {
+        soundOn = !soundOn;
+        e.currentTarget.textContent = soundOn ? '🔊' : '🔇';
+      });
+      document.getElementById('btnShop').addEventListener('click', () => {
+        renderShop();
+        document.getElementById('shopOverlay').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseShop').addEventListener('click', () => {
+        document.getElementById('shopOverlay').classList.add('hidden');
+      });
+      document.getElementById('btnInviteInGame').addEventListener('click', () => {
+        copyText(roomCode, '🔑 كود الغرفة اتنسخ: ' + roomCode);
+      });
+      document.getElementById('btnExitMenu').addEventListener('click', () => {
+        cleanupPeer();
+        mode = 'menu';
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('touchControls').classList.remove('active');
+        document.getElementById('menuRoom').classList.add('hidden');
+        document.getElementById('menuMain').classList.remove('hidden');
+        document.getElementById('menuOverlay').classList.remove('hidden');
+      });
+      document.getElementById('btnRole').addEventListener('click', () => {
+        myRole = myRole === 'driver' ? 'helper' : 'driver';
+        updateHUD();
+        showToast(myRole === 'driver' ? 'إنت دلوقتي السواق 🚕' : 'إنت دلوقتي المساعد 🧳');
+      });
+
+      document.querySelectorAll('.emote-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const text = btn.getAttribute('data-emote');
+          if (mode === 'online_guest') {
+            setBubble(state.helper, text);
+            if (conn && peerConnected) conn.send({ type: 'emote', text });
+          } else {
+            setBubble(state.taxi, text);
+          }
+          sfxWave();
+        });
+      });
+
+      // Auto-fill ?room=ALX-XXXX from invite link
+      const params = new URLSearchParams(location.search);
+      const qRoom = params.get('room');
+      if (qRoom) {
+        document.getElementById('joinCodeInput').value = qRoom.toUpperCase();
+        document.getElementById('menuStatus').textContent = 'تم ملء كود الغرفة تلقائياً — اضغط «دخول بكود»!';
+      }
+
+      // Start loop
+      initTraffic();
+      spawnMission();
+      let lastTs = performance.now();
+      let hudTick = 0;
+
+      function loop(ts) {
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        update(dt);
+        render();
+        hudTick += dt;
+        if (hudTick > 0.12 && mode !== 'menu') {
+          hudTick = 0;
+          updateHUD();
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
