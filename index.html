@@ -3,20 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>تاكسي إسكندرية — صحاب ع الطريق</title>
-  <meta name="description" content="لعبة سيارات وتعاون أونلاين بكود في شوارع إسكندرية: سوق تاكسي إسكندرية الأصفر والأسود وصاحبك يساعدك في البنزين والتنظيف وشيل شنط الزباين!" />
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <title>تاكسي إسكندرية — صحاب ع الطريق (دركسيون ودواسات)</title>
+  <meta name="description" content="لعبة تاكسي إسكندرية أونلاين بكود مع صاحبك: دركسيون ودواسات بنزين وفرامل أو أزرار، الكورنيش، الترام الأصفر، قايتباي، مكتبة الإسكندرية، ستانلي، سان ستيفانو، المنتزه، بنزينات، مغاسل، وشيل شنط الزباين!" />
   <style>
     :root {
       --taxi: #f5b800;
       --taxi-dark: #c99200;
       --asphalt: #1b2229;
       --sea: #0d6e8a;
-      --sea-deep: #094f66;
-      --sand: #edd8a8;
-      --card: rgba(20, 27, 34, 0.88);
-      --card-solid: #161d24;
-      --border: rgba(255, 255, 255, 0.14);
+      --card: rgba(18, 25, 32, 0.88);
+      --card-solid: #151c23;
+      --border: rgba(255, 255, 255, 0.15);
       --text: #f7f4ec;
       --muted: #b3bec7;
       --good: #2ecc71;
@@ -25,6 +22,8 @@
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    .hidden { display: none !important; }
+
     html, body {
       margin: 0;
       padding: 0;
@@ -53,24 +52,23 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      background: radial-gradient(circle at 50% 35%, rgba(13, 110, 138, 0.55), rgba(10, 22, 30, 0.88));
+      background: radial-gradient(circle at 50% 35%, rgba(13, 110, 138, 0.55), rgba(10, 22, 30, 0.9));
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       overflow-y: auto;
     }
-    .overlay.hidden { display: none !important; }
 
     .menu-card {
       width: 100%;
-      max-width: 540px;
+      max-width: 560px;
       background: var(--card-solid);
-      border: 1px solid rgba(245, 184, 0, 0.35);
+      border: 1px solid rgba(245, 184, 0, 0.38);
       border-radius: 22px;
-      padding: 24px;
+      padding: 22px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       text-align: center;
     }
 
@@ -91,26 +89,47 @@
       justify-content: center;
       font-size: 30px;
       box-shadow: 0 8px 20px rgba(245, 184, 0, 0.35);
+      flex-shrink: 0;
     }
-    h1 {
-      margin: 0;
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: -0.3px;
-    }
+    h1 { margin: 0; font-size: 27px; font-weight: 900; }
     h1 span { color: var(--taxi); }
-    .subtitle {
-      margin: 4px 0 0;
+    .subtitle { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* Control scheme picker */
+    .steer-picker {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .steer-picker-label { font-size: 12px; font-weight: 800; color: var(--taxi); }
+    .steer-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .steer-opt {
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 9px 10px;
       font-size: 13px;
-      color: var(--muted);
-      line-height: 1.6;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .steer-opt.selected {
+      background: var(--taxi);
+      color: #15191d;
+      border-color: var(--taxi);
+      box-shadow: 0 4px 12px rgba(245, 184, 0, 0.28);
     }
 
-    .mode-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
+    .mode-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
 
     .btn {
       border: none;
@@ -132,24 +151,13 @@
       box-shadow: 0 6px 18px rgba(245, 184, 0, 0.28);
     }
     .btn-primary:hover { background: #ffc821; }
-    .btn-sea {
-      background: #138aa8;
-      color: #fff;
-    }
+    .btn-sea { background: #138aa8; color: #fff; }
     .btn-sea:hover { background: #18a0c2; }
-    .btn-dark {
-      background: rgba(255, 255, 255, 0.09);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
+    .btn-dark { background: rgba(255, 255, 255, 0.09); color: var(--text); border: 1px solid var(--border); }
     .btn-dark:hover { background: rgba(255, 255, 255, 0.16); }
     .btn-sm { padding: 8px 12px; font-size: 12px; border-radius: 10px; }
 
-    .join-row {
-      display: flex;
-      gap: 8px;
-      align-items: stretch;
-    }
+    .join-row { display: flex; gap: 8px; align-items: stretch; }
     .code-input {
       flex: 1;
       min-width: 0;
@@ -185,25 +193,22 @@
       direction: ltr;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
-    .status-line {
-      font-size: 12px;
-      color: var(--muted);
-      min-height: 18px;
-    }
+    .status-line { font-size: 12px; color: var(--muted); min-height: 16px; }
 
     .tips-strip {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       text-align: right;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
       background: rgba(255, 255, 255, 0.04);
-      padding: 12px;
+      padding: 10px 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
+      line-height: 1.5;
     }
-    .tips-strip div strong { color: var(--text); }
+    .tips-strip strong { color: var(--text); }
 
     /* HUD */
     #hud {
@@ -216,8 +221,6 @@
       justify-content: space-between;
       padding: 10px;
     }
-    #hud.hidden { display: none; }
-
     .hud-top {
       display: flex;
       flex-wrap: wrap;
@@ -225,84 +228,53 @@
       justify-content: space-between;
       gap: 8px;
     }
-
     .hud-panel {
       pointer-events: auto;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 8px 12px;
+      padding: 7px 11px;
       backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       font-size: 12px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
     }
-
-    .hud-stats {
-      flex-wrap: wrap;
-      gap: 10px;
-    }
+    .hud-stats { flex-wrap: wrap; gap: 9px; }
     .stat-pill {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
     .stat-pill.money { color: #ffd447; font-size: 14px; }
 
-    .bars-panel {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 5px;
-      min-width: 150px;
-    }
-    .bar-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .bar-label { width: 48px; color: var(--muted); white-space: nowrap; }
-    .bar-track {
-      flex: 1;
-      height: 8px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.14);
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      width: 100%;
-      border-radius: 99px;
-      transition: width 0.15s ease, background 0.2s ease;
-    }
+    .bars-panel { flex-direction: column; align-items: stretch; gap: 4px; min-width: 144px; }
+    .bar-row { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; }
+    .bar-label { width: 46px; color: var(--muted); white-space: nowrap; }
+    .bar-track { flex: 1; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.14); overflow: hidden; }
+    .bar-fill { height: 100%; width: 100%; border-radius: 99px; transition: width 0.15s ease, background 0.2s ease; }
 
     .mission-banner {
       pointer-events: none;
       margin: 0 auto;
-      background: rgba(20, 27, 34, 0.9);
-      border: 1px solid rgba(245, 184, 0, 0.5);
+      background: rgba(18, 25, 32, 0.92);
+      border: 1px solid rgba(245, 184, 0, 0.52);
       border-radius: 14px;
-      padding: 7px 14px;
-      font-size: 13px;
+      padding: 6px 14px;
+      font-size: 12.5px;
       font-weight: 800;
       color: #fff;
       text-align: center;
-      max-width: 92vw;
+      max-width: 94vw;
       box-shadow: 0 8px 22px rgba(0,0,0,0.35);
     }
     .mission-banner span { color: var(--taxi); }
 
-    .hud-actions {
-      gap: 5px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
+    .hud-actions { gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
     .icon-btn {
       pointer-events: auto;
       background: rgba(255, 255, 255, 0.1);
@@ -317,114 +289,275 @@
       align-items: center;
       gap: 4px;
     }
-    .icon-btn:hover { background: rgba(255, 255, 255, 0.2); border-color: var(--taxi); }
+    .icon-btn:hover { background: rgba(255,255,255,0.2); border-color: var(--taxi); }
     .icon-btn.gold { background: rgba(245, 184, 0, 0.2); border-color: var(--taxi); color: #ffd447; }
 
-    /* Bottom Row */
-    .hud-bottom {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
+    /* Center-bottom quick emotes bar */
     .emotes-bar {
       pointer-events: auto;
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
       display: flex;
       gap: 5px;
-      flex-wrap: wrap;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 5px 7px;
-      max-width: 340px;
+      backdrop-filter: blur(6px);
     }
     .emote-btn {
       border: none;
-      background: rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.09);
       color: #fff;
       border-radius: 8px;
       padding: 5px 8px;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
     .emote-btn:hover { background: var(--taxi); color: #161d24; }
 
-    .controls-hint {
-      pointer-events: none;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 6px 10px;
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-    .controls-hint strong { color: var(--taxi); }
-
-    /* Touch Controls */
-    .touch-controls {
+    /* =========================================
+       DRIVING COCKPIT CONTROLS (WHEEL + PEDALS + BUTTONS)
+       ========================================= */
+    .cockpit {
       position: fixed;
-      inset: auto 0 12px 0;
+      inset: auto 0 14px 0;
       z-index: 25;
-      display: none;
+      display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      padding: 0 12px;
+      padding: 0 16px;
       pointer-events: none;
     }
-    .touch-cluster {
+    .cluster {
       pointer-events: auto;
       display: flex;
-      gap: 8px;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    /* Steering Wheel */
+    .wheel-wrap {
+      width: 148px;
+      height: 148px;
+      position: relative;
+      touch-action: none;
+      cursor: grab;
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.5));
+    }
+    .wheel-wrap:active { cursor: grabbing; }
+    .wheel-ring {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 16px solid #1e2329;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.18), inset 0 0 16px rgba(0,0,0,0.85), 0 0 0 2px rgba(245, 184, 0, 0.45);
+      background: radial-gradient(circle, rgba(16,22,28,0.2) 48%, rgba(16,22,28,0.5) 100%);
+      position: relative;
+      transition: transform 0.05s linear;
+    }
+    /* Yellow top marker on steering wheel! */
+    .wheel-ring::before {
+      content: '';
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 14px;
+      border-radius: 4px;
+      background: var(--taxi);
+    }
+    /* Spokes */
+    .spoke-h {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 14px;
+      transform: translateY(-50%);
+      background: linear-gradient(180deg, #3c434d, #20252b);
+      border-top: 1px solid rgba(255,255,255,0.15);
+    }
+    .spoke-v {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 16px;
+      height: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #3c434d, #20252b);
+    }
+    .wheel-hub {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #373f49, #171b20);
+      border: 2px solid var(--taxi);
+      display: flex;
+      flex-direction: column;
       align-items: center;
+      justify-content: center;
+      color: var(--taxi);
+      font-size: 10px;
+      font-weight: 900;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+      z-index: 2;
+      pointer-events: auto;
+      cursor: pointer;
     }
-    .touch-pad {
-      display: grid;
-      grid-template-columns: repeat(3, 48px);
-      grid-template-rows: repeat(2, 48px);
-      gap: 6px;
-    }
-    .t-btn {
-      width: 54px;
-      height: 54px;
-      border-radius: 16px;
+
+    /* Steering Arrow Buttons */
+    .steer-btns { display: flex; gap: 10px; align-items: center; }
+    .ctrl-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
       border: 1px solid rgba(255,255,255,0.28);
-      background: rgba(20, 27, 34, 0.72);
+      background: rgba(18, 25, 32, 0.8);
       color: #fff;
-      font-size: 20px;
+      font-size: 24px;
       font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
       backdrop-filter: blur(4px);
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+      transition: transform 0.08s ease, background 0.1s ease;
     }
-    .t-btn.sm { width: 48px; height: 48px; font-size: 17px; }
-    .t-btn.action {
-      width: 72px;
-      height: 72px;
-      border-radius: 20px;
-      background: rgba(245, 184, 0, 0.9);
-      color: #161d24;
-      font-size: 13px;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .t-btn:active, .t-btn.pressed {
+    .ctrl-btn:active, .ctrl-btn.pressed {
       transform: scale(0.92);
-      background: rgba(245, 184, 0, 0.92);
+      background: var(--taxi);
       color: #15191d;
     }
 
-    @media (pointer: coarse), (max-width: 820px) {
-      .touch-controls.active { display: flex; }
-      .controls-hint { display: none; }
-      .emotes-bar { display: none; }
-      .bars-panel { min-width: 120px; }
+    /* Realistic Pedals + Speedometer cluster */
+    .pedals-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .speed-dial {
+      background: rgba(15, 21, 27, 0.88);
+      border: 1px solid rgba(245, 184, 0, 0.45);
+      border-radius: 14px;
+      padding: 4px 12px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.4);
+    }
+    .speed-num {
+      font-size: 24px;
+      font-weight: 900;
+      color: #ffd447;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      min-width: 44px;
+      text-align: center;
+    }
+    .gear-pill {
+      font-size: 13px;
+      font-weight: 900;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: rgba(46, 204, 113, 0.2);
+      color: #2ecc71;
+      border: 1px solid rgba(46, 204, 113, 0.5);
+    }
+    .gear-pill.rev { background: rgba(231, 76, 60, 0.22); color: #ff6b6b; border-color: rgba(231,76,60,0.5); }
+
+    .pedals-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .pedal {
+      border: 2px solid #555f6b;
+      border-radius: 12px;
+      cursor: pointer;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 6px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.45), inset 0 2px 3px rgba(255,255,255,0.2);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    /* Ribbed metallic pedal texture */
+    .pedal-ribs {
+      width: 80%;
+      flex: 1;
+      margin: 5px 0;
+      border-radius: 4px;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255,255,255,0.18) 0px,
+        rgba(255,255,255,0.18) 4px,
+        rgba(0,0,0,0.35) 4px,
+        rgba(0,0,0,0.35) 9px
+      );
+    }
+    .pedal-gas {
+      width: 60px;
+      height: 118px;
+      background: linear-gradient(180deg, #2b3540 0%, #1a2128 100%);
+      border-color: #2ecc71;
+    }
+    .pedal-brake {
+      width: 72px;
+      height: 82px;
+      background: linear-gradient(180deg, #3a2b2d 0%, #1f1718 100%);
+      border-color: #e74c3c;
+    }
+    .pedal-handbrake {
+      width: 48px;
+      height: 62px;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #3c3422 0%, #1d1a14 100%);
+      border-color: var(--taxi);
+      font-size: 10px;
+      justify-content: center;
+      gap: 2px;
+    }
+    .pedal:active, .pedal.pressed {
+      transform: translateY(6px) scaleY(0.92);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.5), inset 0 4px 10px rgba(0,0,0,0.65);
+    }
+    .pedal-gas.pressed { background: linear-gradient(180deg, #27ae60, #165e34); }
+    .pedal-brake.pressed { background: linear-gradient(180deg, #c0392b, #6b1d15); }
+    .pedal-handbrake.pressed { background: var(--taxi); color: #15191d; }
+
+    /* Helper Touch Controls */
+    .touch-pad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); gap: 6px; }
+    .t-btn {
+      width: 48px; height: 48px; border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(20, 27, 34, 0.78);
+      color: #fff; font-size: 18px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .t-btn.action {
+      width: 78px; height: 78px; border-radius: 20px;
+      background: var(--taxi); color: #15191d;
+      font-size: 12px; flex-direction: column; gap: 2px;
     }
 
-    /* Modals (Shop / Code Info) */
+    /* Modals */
     .modal-card {
       width: 100%;
       max-width: 440px;
@@ -437,54 +570,39 @@
       flex-direction: column;
       gap: 12px;
     }
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; }
     .modal-head h2 { margin: 0; font-size: 18px; color: var(--taxi); }
     .upgrade-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: rgba(255,255,255,0.05);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px;
     }
     .upgrade-info strong { display: block; font-size: 14px; }
     .upgrade-info small { color: var(--muted); font-size: 11px; }
 
     /* Toast */
     #toast {
-      position: fixed;
-      top: 76px;
-      left: 50%;
-      transform: translate(-50%, -10px);
-      z-index: 60;
-      background: #151c22;
-      color: #ffd447;
-      border: 1px solid rgba(245, 184, 0, 0.55);
-      border-radius: 12px;
-      padding: 8px 16px;
-      font-size: 13px;
-      font-weight: 800;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      white-space: nowrap;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      position: fixed; top: 82px; left: 50%; transform: translate(-50%, -10px);
+      z-index: 60; background: #151c22; color: #ffd447;
+      border: 1px solid rgba(245, 184, 0, 0.55); border-radius: 12px;
+      padding: 8px 16px; font-size: 13px; font-weight: 800;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
     }
     #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-    @media (max-width: 600px) {
+    @media (max-width: 720px) {
+      .emotes-bar { display: none; }
+      .wheel-wrap { width: 124px; height: 124px; }
+      .wheel-ring { border-width: 13px; }
+      .pedal-gas { width: 52px; height: 100px; }
+      .pedal-brake { width: 62px; height: 70px; }
+      .pedal-handbrake { width: 42px; height: 54px; }
       h1 { font-size: 22px; }
-      .menu-card { padding: 18px; }
+      .menu-card { padding: 16px; }
       .tips-strip { grid-template-columns: 1fr; }
+      .bars-panel { min-width: 118px; }
       .mission-banner { font-size: 11px; padding: 5px 10px; }
-      .hud-panel { padding: 6px 9px; font-size: 11px; }
-      .room-code-big { font-size: 26px; }
     }
   </style>
 </head>
@@ -498,7 +616,22 @@
         <div class="taxi-badge">🚕</div>
         <div style="text-align:right">
           <h1>تاكسي <span>إسكندرية</span></h1>
-          <p class="subtitle">صحاب ع الطريق — خريطة مفتوحة بالكورنيش وستانلي وقايتباي!</p>
+          <p class="subtitle">خريطة مفتوحة فيها الكورنيش والترام الأصفر وقايتباي ومكتبة الإسكندرية وستانلي وسان ستيفانو والمنتزه!</p>
+        </div>
+      </div>
+
+      <!-- Steering Choice -->
+      <div class="steer-picker">
+        <div class="steer-picker-label">اختار طريقة السواقة (تقدر تغيّرها في أي وقت جوه اللعبة):</div>
+        <div class="steer-options">
+          <button id="optWheel" class="steer-opt selected" type="button">
+            <span>🛞</span>
+            <span>دركسيون + دواسات</span>
+          </button>
+          <button id="optButtons" class="steer-opt" type="button">
+            <span>◀▶</span>
+            <span>أزرار + دواسات</span>
+          </button>
         </div>
       </div>
 
@@ -521,14 +654,12 @@
 
         <div class="join-row">
           <input id="joinCodeInput" class="code-input" type="text" maxlength="8" placeholder="ALX-1234" aria-label="كود الغرفة" />
-          <button id="btnJoinRoom" class="btn btn-sea" type="button" style="white-space:nowrap">
-            دخول بكود
-          </button>
+          <button id="btnJoinRoom" class="btn btn-sea" type="button" style="white-space:nowrap">دخول بكود</button>
         </div>
         <div id="menuStatus" class="status-line"></div>
       </div>
 
-      <!-- Waiting Room View -->
+      <!-- Waiting Room View (Hidden properly by default!) -->
       <div id="menuRoom" class="room-box hidden">
         <div style="font-size:13px;font-weight:700;color:#fff">ابعت الكود ده لصاحبك عشان يدخل معاك:</div>
         <div id="roomCodeDisplay" class="room-code-big">ALX-0000</div>
@@ -544,10 +675,10 @@
       </div>
 
       <div class="tips-strip">
-        <div><strong>🚕 السواق:</strong> سوق التاكسي على الكورنيش ونزّل الزباين في وجهتهم!</div>
-        <div><strong>🧳 المساعد:</strong> يشيل الشنط، يركب معاك، ينضّف التاكسي، ويفوّل بنزين!</div>
-        <div><strong>⛽ 3 بنزينات:</strong> محطة مصر، سيدي جابر، والمنتزه + مغسلة + ورشة!</div>
-        <div><strong>☕ إضافات:</strong> كشك شاي للتيربو، زباين VIP، ليل/غروب، وتطويرات!</div>
+        <div><strong>🏛️ معالم حقيقية:</strong> قايتباي، الأنفوشي، المنشية، محطة الرمل والترام، محطة مصر، عمود السواري!</div>
+        <div><strong>🌊 الكورنيش:</strong> مكتبة الإسكندرية، ستانلي، سان ستيفانو، المنتزه، والمعمورة!</div>
+        <div><strong>⛽ خدمات:</strong> 3 بنزينات، مغسلتين، ورشة تصليح، فول محمد أحمد، وآيس كريم عزة!</div>
+        <div><strong>🧳 صاحبك:</strong> يشيل شنط الزباين، ينضّف التاكسي، ويفوّل بنزين أسرع!</div>
       </div>
     </div>
   </div>
@@ -556,7 +687,6 @@
   <div id="hud" class="hidden">
     <div style="display:flex;flex-direction:column;gap:6px;width:100%">
       <div class="hud-top">
-        <!-- Money & Score -->
         <div class="hud-panel hud-stats">
           <div class="stat-pill money">💰 <span id="hudMoney">0</span> ج.م</div>
           <div class="stat-pill">👥 <span id="hudTrips">0</span> مشوار</div>
@@ -564,7 +694,6 @@
           <div id="hudRoomPill" class="stat-pill hidden" style="color:#4dd8f5;direction:ltr"></div>
         </div>
 
-        <!-- Fuel / Clean / HP bars -->
         <div class="hud-panel bars-panel">
           <div class="bar-row">
             <span class="bar-label">⛽ بنزين</span>
@@ -580,9 +709,9 @@
           </div>
         </div>
 
-        <!-- Action buttons -->
         <div class="hud-panel hud-actions">
-          <button id="btnRole" class="icon-btn gold hidden" type="button" title="بدّل الدور">🔄 <span id="hudRoleLabel">سواق</span></button>
+          <button id="btnSteerMode" class="icon-btn gold" type="button" title="تغيير الدركسيون/الأزرار">🛞 دركسيون</button>
+          <button id="btnRole" class="icon-btn hidden" type="button" title="بدّل الدور">🔄 <span id="hudRoleLabel">سواق</span></button>
           <button id="btnShop" class="icon-btn gold" type="button">🛠️ تطوير</button>
           <button id="btnTime" class="icon-btn" type="button" title="تغيير الوقت">☀️ صبح</button>
           <button id="btnSound" class="icon-btn" type="button" title="الصوت">🔊</button>
@@ -595,49 +724,83 @@
         استعد! فيه زبون واقف مستني التاكسي...
       </div>
     </div>
-
-    <div class="hud-bottom">
-      <div class="emotes-bar" aria-label="رسائل سريعة">
-        <button class="emote-btn" data-emote="يلا بينا! 🚕" type="button">يلا!</button>
-        <button class="emote-btn" data-emote="شيل الشنط! 🧳" type="button">شنط!</button>
-        <button class="emote-btn" data-emote="بنزين! ⛽" type="button">بنزين!</button>
-        <button class="emote-btn" data-emote="نضّف التاكسي! 🧽" type="button">نضّف!</button>
-        <button class="emote-btn" data-emote="شاي بالنعناع! ☕" type="button">شاي!</button>
-        <button class="emote-btn" data-emote="عاش يا صاحبي! 🔥" type="button">عاش!</button>
-      </div>
-
-      <div id="controlsHint" class="controls-hint"></div>
-    </div>
   </div>
 
-  <!-- Mobile Touch Controls -->
-  <div id="touchControls" class="touch-controls">
-    <!-- Left cluster (Driver steer / Helper D-pad) -->
-    <div id="touchDriverLeft" class="touch-cluster">
-      <button class="t-btn" data-key="right" type="button">▶</button>
-      <button class="t-btn" data-key="left" type="button">◀</button>
-    </div>
-    <div id="touchHelperLeft" class="touch-cluster hidden">
-      <div class="touch-pad">
-        <div></div>
-        <button class="t-btn sm" data-key="up" type="button">▲</button>
-        <div></div>
-        <button class="t-btn sm" data-key="right" type="button">▶</button>
-        <button class="t-btn sm" data-key="down" type="button">▼</button>
-        <button class="t-btn sm" data-key="left" type="button">◀</button>
+  <!-- Quick Emotes -->
+  <div id="emotesBar" class="emotes-bar hidden" aria-label="رسائل سريعة">
+    <button class="emote-btn" data-emote="يلا بينا! 🚕" type="button">يلا!</button>
+    <button class="emote-btn" data-emote="شيل الشنط! 🧳" type="button">شنط!</button>
+    <button class="emote-btn" data-emote="بنزين! ⛽" type="button">بنزين!</button>
+    <button class="emote-btn" data-emote="نضّف التاكسي! 🧽" type="button">نضّف!</button>
+    <button class="emote-btn" data-emote="آيس كريم عزة! 🍦" type="button">عزة!</button>
+    <button class="emote-btn" data-emote="عاش يا صاحبي! 🔥" type="button">عاش!</button>
+  </div>
+
+  <!-- Cockpit Controls (Steering Wheel / Buttons + Realistic Pedals!) -->
+  <div id="cockpit" class="cockpit hidden">
+    <!-- Left side: Driver steering (Wheel OR Buttons) OR Helper D-pad -->
+    <div id="driverSteerCluster" class="cluster">
+      <!-- Steering Wheel -->
+      <div id="wheelWrap" class="wheel-wrap" aria-label="دركسيون">
+        <div id="wheelRing" class="wheel-ring">
+          <div class="spoke-h"></div>
+          <div class="spoke-v"></div>
+        </div>
+        <button id="wheelHornHub" type="button" class="wheel-hub" title="كلاكس">
+          <span style="font-size:15px">📣</span>
+          <span>كلاكس</span>
+        </button>
+      </div>
+
+      <!-- Steering Arrow Buttons -->
+      <div id="steerBtns" class="steer-btns hidden">
+        <button id="btnSteerRight" class="ctrl-btn" type="button" aria-label="يمين">▶</button>
+        <button id="btnSteerLeft" class="ctrl-btn" type="button" aria-label="شمال">◀</button>
       </div>
     </div>
 
-    <!-- Right cluster -->
-    <div id="touchDriverRight" class="touch-cluster">
-      <button class="t-btn sm" id="touchHornBtn" type="button" title="كلاكس">📣</button>
-      <button class="t-btn" data-key="down" type="button" style="background:rgba(231,76,60,0.78)">🛑</button>
-      <button class="t-btn" data-key="up" type="button" style="background:rgba(46,204,113,0.82)">⚡</button>
+    <div id="helperMoveCluster" class="cluster hidden">
+      <div class="touch-pad">
+        <div></div>
+        <button class="t-btn" data-hkey="up" type="button">▲</button>
+        <div></div>
+        <button class="t-btn" data-hkey="right" type="button">▶</button>
+        <button class="t-btn" data-hkey="down" type="button">▼</button>
+        <button class="t-btn" data-hkey="left" type="button">◀</button>
+      </div>
     </div>
-    <div id="touchHelperRight" class="touch-cluster hidden">
-      <button class="t-btn sm" id="touchRideBtn" type="button">🚕</button>
-      <button class="t-btn action" id="touchActBtn" type="button">
-        <span style="font-size:20px">✋</span>
+
+    <!-- Right side: Speedometer + Pedals (Brake / Handbrake / Gas) OR Helper Action -->
+    <div id="driverPedalsCluster" class="cluster">
+      <div class="pedals-panel">
+        <div class="speed-dial">
+          <span id="gearPill" class="gear-pill">D</span>
+          <span id="speedNum" class="speed-num">0</span>
+          <span style="font-size:11px;color:var(--muted)">كم/س</span>
+        </div>
+        <div class="pedals-row">
+          <button id="pedalHandbrake" class="pedal pedal-handbrake" type="button" aria-label="هاند بريك">
+            <span>🅿</span>
+            <span>فرامل يد</span>
+          </button>
+          <button id="pedalBrake" class="pedal pedal-brake" type="button" aria-label="فرامل ومارشيدير">
+            <span style="color:#ff8080">فرامل</span>
+            <div class="pedal-ribs"></div>
+            <span style="font-size:10px;opacity:0.8">R</span>
+          </button>
+          <button id="pedalGas" class="pedal pedal-gas" type="button" aria-label="بنزين">
+            <span style="color:#7ef5a8">بنزين</span>
+            <div class="pedal-ribs"></div>
+            <span style="font-size:10px;opacity:0.8">GO</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="helperActionCluster" class="cluster hidden">
+      <button id="helperRideBtn" class="t-btn" type="button" style="width:58px;height:58px" title="اركب التاكسي">🚕</button>
+      <button id="helperActBtn" class="t-btn action" type="button">
+        <span style="font-size:22px">✋</span>
         <span>مساعدة</span>
       </button>
     </div>
@@ -655,7 +818,6 @@
     </div>
   </div>
 
-  <!-- Toast -->
   <div id="toast"></div>
 
   <script>
@@ -663,111 +825,125 @@
       'use strict';
 
       // ============================================================
-      // 1) WORLD CONFIG — ALEXANDRIA OPEN MAP (2600 x 1800)
+      // 1) RICH ALEXANDRIA OPEN-WORLD MAP (3000 x 1950)
       // ============================================================
-      const WORLD_W = 2600;
-      const WORLD_H = 1800;
-      const SEA_Y = 300; // Sea occupies y < 300 (Mediterranean at the north!)
-      const BEACH_Y = 375;
+      const WORLD_W = 3000;
+      const WORLD_H = 1950;
+      const SEA_Y = 300;
+      const BEACH_Y = 376;
 
       // Major horizontal & vertical road bands
       const H_ROADS = [
-        { y: 410, h: 120, name: 'الكورنيش' },
-        { y: 880, h: 100, name: 'شارع أبو قير' },
-        { y: 1360, h: 100, name: 'الطريق الزراعي' }
+        { y: 412, h: 124, name: 'طريق الكورنيش' },
+        { y: 895, h: 106, name: 'شارع أبو قير — طريق الحرية' },
+        { y: 1410, h: 106, name: 'شارع بورسعيد — الطريق الزراعي' }
       ];
       const V_ROADS = [
-        { x: 260, w: 96 },
-        { x: 760, w: 96 },
-        { x: 1260, w: 110 },
-        { x: 1760, w: 96 },
-        { x: 2240, w: 96 }
+        { x: 250, w: 98 },
+        { x: 760, w: 98 },
+        { x: 1280, w: 112 },
+        { x: 1800, w: 98 },
+        { x: 2300, w: 98 },
+        { x: 2740, w: 98 }
       ];
 
-      // Iconic Alexandria landmarks & passenger stops
+      // Iconic Alexandria Yellow/Blue Tram Track (runs near Raml -> Sidi Gaber -> San Stefano!)
+      const TRAM_Y = 740;
+      const TRAM = { x: 640, dir: 1, speed: 92 };
+
+      // Real Alexandria Landmarks
       const LANDMARKS = [
-        { id: 'qaitbay', name: 'قلعة قايتباي', x: 308, y: 360, kind: 'citadel', color: '#e6d3ad' },
-        { id: 'mansheya', name: 'المنشية', x: 308, y: 930, kind: 'plaza', color: '#d8c39d' },
-        { id: 'station', name: 'محطة مصر', x: 808, y: 1410, kind: 'station', color: '#e8b98a' },
-        { id: 'biblio', name: 'مكتبة الإسكندرية', x: 1315, y: 470, kind: 'biblio', color: '#7cc7dc' },
-        { id: 'stanley', name: 'كوبري ستانلي', x: 1808, y: 350, kind: 'bridge', color: '#efe2c6' },
-        { id: 'sidigaber', name: 'سيدي جابر', x: 1315, y: 930, kind: 'hub', color: '#d9d2c5' },
-        { id: 'smouha', name: 'سموحة', x: 1808, y: 1410, kind: 'mall', color: '#cfd8dc' },
-        { id: 'montaza', name: 'المنتزه', x: 2288, y: 470, kind: 'palace', color: '#d97a7a' }
+        { id: 'qaitbay', name: 'قلعة قايتباي', x: 299, y: 356, kind: 'citadel' },
+        { id: 'anfoushi', name: 'الأنفوشي وبحري', x: 560, y: 356, kind: 'harbor' },
+        { id: 'mansheya', name: 'المنشية', x: 299, y: 948, kind: 'plaza' },
+        { id: 'raml', name: 'محطة الرمل', x: 809, y: 740, kind: 'tramstop' },
+        { id: 'misr', name: 'محطة مصر', x: 809, y: 1463, kind: 'station' },
+        { id: 'pillar', name: 'عمود السواري', x: 299, y: 1463, kind: 'pillar' },
+        { id: 'biblio', name: 'مكتبة الإسكندرية', x: 1336, y: 468, kind: 'biblio' },
+        { id: 'sidigaber', name: 'سيدي جابر', x: 1336, y: 948, kind: 'hub' },
+        { id: 'stanley', name: 'كوبري ستانلي', x: 1849, y: 348, kind: 'bridge' },
+        { id: 'smouha', name: 'نادي سموحة', x: 1849, y: 1463, kind: 'club' },
+        { id: 'sanstefano', name: 'سان ستيفانو', x: 2140, y: 468, kind: 'towers' },
+        { id: 'montaza', name: 'قصر المنتزه', x: 2560, y: 365, kind: 'palace' },
+        { id: 'maamoura', name: 'المعمورة', x: 2789, y: 948, kind: 'beach' }
       ];
 
-      // Service stations (Gas, Wash, Garage, Tea Kiosk)
+      // Real Alexandria Service Stations & Iconic Food Kiosks
       const STATIONS = [
-        { id: 'gas1', type: 'gas', name: 'بنزينة المنشية', x: 560, y: 800, r: 78 },
-        { id: 'gas2', type: 'gas', name: 'بنزينة سيدي جابر', x: 1560, y: 800, r: 78 },
-        { id: 'gas3', type: 'gas', name: 'بنزينة المنتزه', x: 2040, y: 600, r: 78 },
-        { id: 'wash1', type: 'wash', name: 'مغسلة ستانلي', x: 1550, y: 585, r: 75 },
-        { id: 'wash2', type: 'wash', name: 'مغسلة محطة مصر', x: 1030, y: 1290, r: 75 },
-        { id: 'fix1', type: 'fix', name: 'ورشة الإبراهيمية', x: 1030, y: 800, r: 75 },
-        { id: 'tea1', type: 'tea', name: 'كشك شاي الكورنيش', x: 960, y: 385, r: 62 },
-        { id: 'tea2', type: 'tea', name: 'قهوة ستانلي', x: 2040, y: 385, r: 62 }
+        { id: 'gas1', type: 'gas', name: 'بنزينة المنشية', x: 560, y: 810, r: 78 },
+        { id: 'gas2', type: 'gas', name: 'بنزينة سيدي جابر', x: 1580, y: 810, r: 78 },
+        { id: 'gas3', type: 'gas', name: 'بنزينة سان ستيفانو', x: 2060, y: 810, r: 78 },
+        { id: 'gas4', type: 'gas', name: 'بنزينة المعمورة', x: 2560, y: 810, r: 78 },
+        { id: 'wash1', type: 'wash', name: 'مغسلة ستانلي', x: 1580, y: 590, r: 74 },
+        { id: 'wash2', type: 'wash', name: 'مغسلة محطة مصر', x: 1050, y: 1330, r: 74 },
+        { id: 'fix1', type: 'fix', name: 'ورشة الإبراهيمية', x: 1050, y: 810, r: 74 },
+        { id: 'tea1', type: 'tea', name: 'آيس كريم عزة', x: 1040, y: 382, r: 62 },
+        { id: 'tea2', type: 'tea', name: 'فول محمد أحمد', x: 560, y: 1330, r: 62 },
+        { id: 'tea3', type: 'tea', name: 'شاي ستانلي', x: 2060, y: 382, r: 62 }
       ];
 
-      // Decorative city blocks (between roads) — solid colliders drawn as Alexandrian buildings
+      // City blocks (with real Alexandria neighborhood names & colorful facades!)
       const BUILDINGS = [
-        // Row 1 (between Corniche and Abu Qir)
-        { x: 400, y: 580, w: 300, h: 160, color: '#e5d4b6', roof: '#c4ab86', label: 'بحري' },
-        { x: 900, y: 580, w: 310, h: 160, color: '#d7c3a8', roof: '#b59d7e', label: 'الشاطبي' },
-        { x: 1410, y: 680, w: 300, h: 150, color: '#dfc9aa', roof: '#b89f7c', label: 'رشدي' },
-        { x: 1900, y: 690, w: 290, h: 150, color: '#d9d1c2', roof: '#b3aa9b', label: 'جليم' },
-        // Row 2 (between Abu Qir and Agricultural road)
-        { x: 400, y: 1040, w: 310, h: 260, color: '#d3bf9e', roof: '#ad9777', label: 'محرم بك' },
-        { x: 900, y: 1040, w: 310, h: 200, color: '#dfd2bc', roof: '#baa990', label: 'الإبراهيمية' },
-        { x: 1420, y: 1040, w: 290, h: 260, color: '#d7cec0', roof: '#b0a695', label: 'كليوباترا' },
-        { x: 1900, y: 1040, w: 290, h: 260, color: '#e4d5be', roof: '#bfa888', label: 'لوران' },
-        // Far edges
-        { x: 40, y: 580, w: 175, h: 250, color: '#d5c1a0', roof: '#b09b79' },
-        { x: 40, y: 1040, w: 175, h: 260, color: '#cab899', roof: '#a59275' },
-        { x: 2380, y: 580, w: 175, h: 250, color: '#78a578', roof: '#558055', label: 'حدائق' },
-        { x: 2380, y: 1040, w: 175, h: 260, color: '#78a578', roof: '#558055', label: 'المنتزه' },
-        // South border strip
-        { x: 400, y: 1520, w: 310, h: 210, color: '#cbb99e', roof: '#a69378' },
-        { x: 1420, y: 1520, w: 290, h: 210, color: '#d7cab3', roof: '#b5a68f' },
-        { x: 1900, y: 1520, w: 290, h: 210, color: '#ccbba0', roof: '#a7967a' }
+        { x: 400, y: 580, w: 300, h: 120, color: '#e8d6b5', roof: '#c8ab7f', label: 'بحري والأنفوشي' },
+        { x: 920, y: 580, w: 300, h: 120, color: '#d8c2a6', roof: '#b59a78', label: 'الشاطبي' },
+        { x: 1435, y: 650, w: 300, h: 80, color: '#e2ccab', roof: '#bc9f78', label: 'كامب شيزار' },
+        { x: 1945, y: 620, w: 300, h: 100, color: '#dcd3c4', roof: '#b2a898', label: 'جليم وزيزينيا' },
+        { x: 2445, y: 580, w: 250, h: 125, color: '#78a878', roof: '#527e52', label: 'حدائق المنتزه' },
+
+        { x: 400, y: 1060, w: 305, h: 200, color: '#d5c09e', roof: '#ad9572', label: 'محرم بك' },
+        { x: 915, y: 1060, w: 305, h: 195, color: '#e3d5be', roof: '#bda98d', label: 'الإبراهيمية' },
+        { x: 1435, y: 1060, w: 305, h: 250, color: '#d9cfc0', roof: '#b1a695', label: 'كليوباترا' },
+        { x: 1945, y: 1060, w: 305, h: 250, color: '#e6d4ba', roof: '#bfaa8a', label: 'لوران' },
+        { x: 2445, y: 1060, w: 250, h: 250, color: '#d2c3aa', roof: '#a7967b', label: 'سيدي بشر' },
+
+        { x: 40, y: 580, w: 165, h: 245, color: '#d7c2a0', roof: '#b09a78', label: 'كوم الدكة' },
+        { x: 40, y: 1060, w: 165, h: 250, color: '#cbb999', roof: '#a49272', label: 'كرموز' },
+        { x: 400, y: 1580, w: 305, h: 260, color: '#cfc0a6', roof: '#a8967b', label: 'غيط العنب' },
+        { x: 920, y: 1580, w: 305, h: 260, color: '#d7c9b0', roof: '#b0a084', label: 'الحضرة' },
+        { x: 1435, y: 1580, w: 305, h: 260, color: '#dce5dc', roof: '#a9b8a9', label: 'نادي سموحة' },
+        { x: 1945, y: 1580, w: 305, h: 260, color: '#d3c2a6', roof: '#aa9779', label: 'فيكتوريا' },
+        { x: 2445, y: 1580, w: 250, h: 260, color: '#8ab88a', roof: '#5d8a5d', label: 'المندرة' }
       ];
 
-      // Palm trees along Corniche & Montaza
+      // Palm trees (kept cleanly clear of kiosks & signs!)
       const PALMS = [];
-      for (let x = 140; x < WORLD_W - 80; x += 155) {
-        if (Math.abs(x - 1315) < 110 || Math.abs(x - 1808) < 130) continue;
+      for (let x = 130; x < WORLD_W - 80; x += 170) {
+        if (Math.abs(x - 1040) < 95 || Math.abs(x - 1336) < 110 || Math.abs(x - 1849) < 130 || Math.abs(x - 2060) < 95 || Math.abs(x - 2560) < 110) continue;
         PALMS.push({ x, y: 382 + (x % 3) * 4 });
       }
-      for (let x = 2360; x < 2540; x += 65) {
-        for (let y = 610; y < 1260; y += 110) {
-          PALMS.push({ x: x + (y % 2) * 14, y });
-        }
+      for (let x = 2475; x < 2675; x += 72) {
+        for (let y = 605; y < 685; y += 60) PALMS.push({ x, y });
       }
 
-      // Fishing boats on the sea
       const BOATS = [
-        { x: 220, y: 155, sp: 16, col: '#fff' },
-        { x: 860, y: 190, sp: -13, col: '#f5b800' },
-        { x: 1520, y: 130, sp: 19, col: '#e85a4f' },
-        { x: 2150, y: 185, sp: -15, col: '#fff' }
+        { x: 220, y: 145, sp: 18, col: '#ffffff' },
+        { x: 700, y: 205, sp: -14, col: '#f5b800' },
+        { x: 1280, y: 125, sp: 20, col: '#e85a4f' },
+        { x: 1980, y: 195, sp: -16, col: '#ffffff' },
+        { x: 2600, y: 145, sp: -15, col: '#4dd8f5' }
       ];
 
-      // Passenger pickup/drop-off points (on safe roadside spots)
       const STOPS = [
-        { name: 'قلعة قايتباي', x: 308, y: 465 },
-        { name: 'المنشية', x: 308, y: 930 },
-        { name: 'محطة مصر', x: 808, y: 1410 },
-        { name: 'مكتبة الإسكندرية', x: 1315, y: 470 },
-        { name: 'كوبري ستانلي', x: 1808, y: 465 },
-        { name: 'سيدي جابر', x: 1315, y: 930 },
-        { name: 'سموحة', x: 1808, y: 1410 },
-        { name: 'المنتزه', x: 2288, y: 470 }
+        { name: 'قلعة قايتباي', x: 299, y: 472 },
+        { name: 'الأنفوشي وبحري', x: 560, y: 472 },
+        { name: 'المنشية', x: 299, y: 948 },
+        { name: 'محطة الرمل', x: 809, y: 800 },
+        { name: 'محطة مصر', x: 809, y: 1463 },
+        { name: 'عمود السواري', x: 299, y: 1463 },
+        { name: 'مكتبة الإسكندرية', x: 1336, y: 472 },
+        { name: 'سيدي جابر', x: 1336, y: 948 },
+        { name: 'كوبري ستانلي', x: 1849, y: 472 },
+        { name: 'نادي سموحة', x: 1849, y: 1463 },
+        { name: 'سان ستيفانو', x: 2140, y: 472 },
+        { name: 'قصر المنتزه', x: 2560, y: 472 },
+        { name: 'المعمورة', x: 2789, y: 948 }
       ];
 
-      const PASSENGER_NAMES = ['أستاذ مجدي', 'الحاج إبراهيم', 'مدام نادية', 'كابتن كريم', 'الأستاذة سارة', 'عم سعيد', 'الدكتور طارق', 'خالد باشا', 'ميس هبة', 'الحجة فاطمة'];
+      const PASSENGER_NAMES = ['أستاذ مجدي', 'الحاج إبراهيم', 'مدام نادية', 'كابتن كريم', 'الأستاذة سارة', 'عم سعيد', 'الدكتور طارق', 'خالد باشا', 'ميس هبة', 'الحجة فاطمة', 'يوسف إسكندر'];
       const PASSENGER_COLORS = ['#e74c3c', '#9b59b6', '#2ecc71', '#3498db', '#e67e22', '#1abc9c', '#f39c12'];
 
       // ============================================================
-      // 2) SOUND ENGINE (Web Audio synthesized SFX — zero assets!)
+      // 2) SOUND ENGINE (Web Audio synthesized SFX)
       // ============================================================
       let audioCtx = null;
       let soundOn = true;
@@ -777,9 +953,7 @@
         if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
           audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         }
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume().catch(() => {});
-        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
         return audioCtx;
       }
 
@@ -793,24 +967,16 @@
         if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + dur);
         gain.gain.setValueAtTime(vol, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + dur);
       }
 
       function sfxHorn() {
         playTone(410, 0.14, 'sawtooth', 0.06, 405);
         playTone(515, 0.14, 'sawtooth', 0.05, 510);
-        setTimeout(() => {
-          playTone(410, 0.18, 'sawtooth', 0.06, 400);
-          playTone(515, 0.18, 'sawtooth', 0.05, 505);
-        }, 160);
+        setTimeout(() => { playTone(410, 0.18, 'sawtooth', 0.06, 400); playTone(515, 0.18, 'sawtooth', 0.05, 505); }, 160);
       }
-      function sfxCoin() {
-        playTone(880, 0.12, 'triangle', 0.09);
-        setTimeout(() => playTone(1320, 0.22, 'triangle', 0.09), 90);
-      }
+      function sfxCoin() { playTone(880, 0.12, 'triangle', 0.09); setTimeout(() => playTone(1320, 0.22, 'triangle', 0.09), 90); }
       function sfxBag() { playTone(220, 0.1, 'triangle', 0.08, 360); }
       function sfxClean() { playTone(600, 0.08, 'sine', 0.04, 980); }
       function sfxGas() { playTone(180, 0.12, 'square', 0.03, 250); }
@@ -820,29 +986,29 @@
         setTimeout(() => playTone(659, 0.1, 'sine', 0.07), 80);
         setTimeout(() => playTone(784, 0.18, 'sine', 0.07), 160);
       }
-      function sfxWave() {
-        playTone(520, 0.1, 'sine', 0.06, 720);
-      }
+      function sfxWave() { playTone(520, 0.1, 'sine', 0.06, 720); }
 
       // ============================================================
-      // 3) PERSISTED UPGRADES & HIGH SCORE
+      // 3) PERSISTED SETTINGS & UPGRADES
       // ============================================================
-      const SAVE_KEY = 'alex_taxi_coop_save_v1';
+      const SAVE_KEY = 'alex_taxi_coop_save_v2';
       function loadSave() {
         try {
           const d = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
           return {
             bestMoney: Number(d.bestMoney) || 0,
+            steerMode: d.steerMode === 'buttons' ? 'buttons' : 'wheel',
             upgrades: Object.assign({ engine: 0, tank: 0, shine: 0, ac: 0 }, d.upgrades || {})
           };
         } catch (e) {
-          return { bestMoney: 0, upgrades: { engine: 0, tank: 0, shine: 0, ac: 0 } };
+          return { bestMoney: 0, steerMode: 'wheel', upgrades: { engine: 0, tank: 0, shine: 0, ac: 0 } };
         }
       }
       function persistSave() {
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify({
             bestMoney: Math.max(saved.bestMoney, state.money),
+            steerMode,
             upgrades: state.upgrades
           }));
         } catch (e) {}
@@ -861,7 +1027,8 @@
       // ============================================================
       let mode = 'menu'; // 'ai' | 'local' | 'online_host' | 'online_guest'
       let myRole = 'driver'; // 'driver' | 'helper'
-      let timeOfDay = 0; // 0 = day, 1 = sunset, 2 = night
+      let steerMode = saved.steerMode; // 'wheel' | 'buttons'
+      let timeOfDay = 0; // 0=day, 1=sunset, 2=night
       const TIME_LABELS = ['☀️ صبح', '🌅 غروب', '🌙 ليل'];
 
       const state = {
@@ -871,53 +1038,35 @@
         ratingCount: 1,
         upgrades: Object.assign({}, saved.upgrades),
         taxi: {
-          x: 1050,
-          y: 470,
-          angle: 0,
-          speed: 0,
-          fuel: 100,
-          clean: 100,
-          hp: 100,
-          turbo: 0,
-          hornTimer: 0,
-          bubble: '',
-          bubbleTimer: 0
+          x: 1080, y: 472, angle: 0, speed: 0, braking: false,
+          fuel: 100, clean: 100, hp: 100, turbo: 0,
+          hornTimer: 0, bubble: '', bubbleTimer: 0
         },
         helper: {
-          x: 1125,
-          y: 470,
-          inTaxi: false,
-          carrying: 0, // 0 = empty, 1 = carrying suitcase
-          hasTea: false,
-          boostTimer: 0,
-          actionTimer: 0,
-          walkPhase: 0,
-          bubble: '',
-          bubbleTimer: 0
+          x: 1150, y: 472, inTaxi: false, carrying: 0,
+          boostTimer: 0, actionTimer: 0, walkPhase: 0,
+          bubble: '', bubbleTimer: 0
         },
-        // Active passenger mission
         mission: null,
-        // Traffic cars
         traffic: [],
-        // Visual FX
         particles: [],
         skids: [],
         popups: [],
         time: 0
       };
 
-      // Generate ambient traffic cars along Alexandria roads
       function initTraffic() {
         state.traffic = [
-          { x: 420, y: 440, vx: 115, vy: 0, col: '#e74c3c', len: 48, wid: 24 },
-          { x: 1600, y: 500, vx: -105, vy: 0, col: '#ffffff', len: 48, wid: 24 },
-          { x: 2150, y: 440, vx: 98, vy: 0, col: '#3498db', len: 52, wid: 25 },
-          { x: 700, y: 905, vx: 110, vy: 0, col: '#2ecc71', len: 46, wid: 24 },
-          { x: 1950, y: 955, vx: -115, vy: 0, col: '#f39c12', len: 50, wid: 24 },
-          { x: 500, y: 1385, vx: 120, vy: 0, col: '#ecf0f1', len: 56, wid: 26 },
-          { x: 1700, y: 1435, vx: -110, vy: 0, col: '#9b59b6', len: 46, wid: 24 },
-          { x: 1288, y: 650, vx: 0, vy: 95, col: '#1abc9c', len: 46, wid: 24 },
-          { x: 1342, y: 1180, vx: 0, vy: -95, col: '#e67e22', len: 48, wid: 24 }
+          { x: 420, y: 444, vx: 118, vy: 0, col: '#e74c3c', len: 48, wid: 24 },
+          { x: 1620, y: 504, vx: -108, vy: 0, col: '#ffffff', len: 48, wid: 24 },
+          { x: 2400, y: 444, vx: 102, vy: 0, col: '#3498db', len: 52, wid: 25 },
+          { x: 700, y: 922, vx: 112, vy: 0, col: '#2ecc71', len: 46, wid: 24 },
+          { x: 2050, y: 974, vx: -116, vy: 0, col: '#f39c12', len: 50, wid: 24 },
+          { x: 520, y: 1438, vx: 122, vy: 0, col: '#ecf0f1', len: 56, wid: 26 },
+          { x: 1850, y: 1490, vx: -112, vy: 0, col: '#9b59b6', len: 46, wid: 24 },
+          { x: 1308, y: 650, vx: 0, vy: 95, col: '#1abc9c', len: 46, wid: 24 },
+          { x: 1364, y: 1220, vx: 0, vy: -95, col: '#e67e22', len: 48, wid: 24 },
+          { x: 2328, y: 780, vx: 0, vy: 92, col: '#f1c40f', len: 46, wid: 24 }
         ];
       }
 
@@ -934,20 +1083,13 @@
         const fare = Math.round((45 + dist * 0.05) * (isVip ? 1.8 : 1));
 
         state.mission = {
-          phase: 'pickup', // 'pickup' | 'dropoff'
-          fromName: from.name,
-          toName: to.name,
-          px: from.x + (Math.random() * 40 - 20),
-          py: from.y + (Math.random() * 24 - 12),
-          dx: to.x,
-          dy: to.y,
-          bagsGround: bagsTotal,
-          bagsLoaded: 0,
-          bagsTotal,
-          bagsDelivered: 0,
-          isVip,
-          fare,
-          timer: 0,
+          phase: 'pickup',
+          fromName: from.name, toName: to.name,
+          px: from.x + (Math.random() * 34 - 17),
+          py: from.y + (Math.random() * 20 - 10),
+          dx: to.x, dy: to.y,
+          bagsGround: bagsTotal, bagsLoaded: 0, bagsTotal, bagsDelivered: 0,
+          isVip, fare, timer: 0,
           paxName: PASSENGER_NAMES[Math.floor(Math.random() * PASSENGER_NAMES.length)],
           paxColor: isVip ? '#ffd447' : PASSENGER_COLORS[Math.floor(Math.random() * PASSENGER_COLORS.length)],
           paxLoaded: false
@@ -959,8 +1101,8 @@
         state.trips = 0;
         state.ratingSum = 5;
         state.ratingCount = 1;
-        state.taxi = { x: 1050, y: 470, angle: 0, speed: 0, fuel: 100, clean: 100, hp: 100, turbo: 0, hornTimer: 0, bubble: '', bubbleTimer: 0 };
-        state.helper = { x: 1125, y: 470, inTaxi: false, carrying: 0, hasTea: false, boostTimer: 0, actionTimer: 0, walkPhase: 0, bubble: '', bubbleTimer: 0 };
+        state.taxi = { x: 1080, y: 472, angle: 0, speed: 0, braking: false, fuel: 100, clean: 100, hp: 100, turbo: 0, hornTimer: 0, bubble: '', bubbleTimer: 0 };
+        state.helper = { x: 1150, y: 472, inTaxi: false, carrying: 0, boostTimer: 0, actionTimer: 0, walkPhase: 0, bubble: '', bubbleTimer: 0 };
         state.particles = [];
         state.skids = [];
         state.popups = [];
@@ -969,31 +1111,44 @@
       }
 
       // ============================================================
-      // 5) MULTIPLAYER — PeerJS WEBRTC ROOM CODE
+      // 5) DYNAMIC PeerJS LOADER + WEBRTC MULTIPLAYER
       // ============================================================
-      let peer = null;
-      let conn = null;
-      let roomCode = '';
-      let peerConnected = false;
-      let lastSyncSent = 0;
-
-      // Remote helper input sent from guest -> host
-      const remoteInput = { up: false, down: false, left: false, right: false, act: false, ride: false, horn: false };
-
-      function genRoomCode() {
-        const num = Math.floor(1000 + Math.random() * 9000);
-        return 'ALX-' + num;
+      let peerLoadingPromise = null;
+      function ensurePeerJS() {
+        if (typeof Peer !== 'undefined') return Promise.resolve(true);
+        if (peerLoadingPromise) return peerLoadingPromise;
+        const urls = [
+          'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+          'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
+        ];
+        peerLoadingPromise = new Promise((resolve) => {
+          let i = 0;
+          function tryNext() {
+            if (typeof Peer !== 'undefined') return resolve(true);
+            if (i >= urls.length) return resolve(false);
+            const sc = document.createElement('script');
+            sc.src = urls[i++];
+            sc.async = true;
+            sc.onload = () => resolve(typeof Peer !== 'undefined');
+            sc.onerror = tryNext;
+            document.head.appendChild(sc);
+          }
+          tryNext();
+          setTimeout(() => resolve(typeof Peer !== 'undefined'), 7000);
+        });
+        return peerLoadingPromise;
       }
 
-      function peerIdFor(code) {
-        return 'khaled-alex-taxi-' + code.toLowerCase().replace(/[^a-z0-9]/g, '');
-      }
+      let peer = null, conn = null, roomCode = '', peerConnected = false, lastSyncSent = 0;
+      const remoteInput = { up: false, down: false, left: false, right: false };
+
+      function genRoomCode() { return 'ALX-' + Math.floor(1000 + Math.random() * 9000); }
+      function peerIdFor(code) { return 'khaled-alex-taxi-' + code.toLowerCase().replace(/[^a-z0-9]/g, ''); }
 
       function cleanupPeer() {
         if (conn) { try { conn.close(); } catch (e) {} conn = null; }
         if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
-        peerConnected = false;
-        roomCode = '';
+        peerConnected = false; roomCode = '';
       }
 
       function setupConnHandlers(c, isHost) {
@@ -1003,39 +1158,25 @@
           showToast(isHost ? '🎉 صاحبك دخل الغرفة! يلا بينا!' : '✅ اتصلت بالغرفة! إنت المساعد!');
           document.getElementById('roomWaitStatus').textContent = '✅ صاحبك وصل! جاري الدخول...';
           if (isHost) {
-            mode = 'online_host';
-            myRole = 'driver';
+            mode = 'online_host'; myRole = 'driver';
             sendSnapshot(true);
-            if (!document.getElementById('menuOverlay').classList.contains('hidden')) {
-              enterGame();
-            }
+            if (!document.getElementById('menuOverlay').classList.contains('hidden')) enterGame();
           } else {
-            mode = 'online_guest';
-            myRole = 'helper';
-            enterGame();
+            mode = 'online_guest'; myRole = 'helper'; enterGame();
           }
           updateHUD();
         });
-
         c.on('data', (msg) => {
           if (!msg || typeof msg !== 'object') return;
           if (isHost) {
-            if (msg.type === 'input') {
-              Object.assign(remoteInput, msg.data);
-            } else if (msg.type === 'emote') {
-              setBubble(state.helper, msg.text);
-              sfxWave();
-            } else if (msg.type === 'act') {
-              tryHelperAction();
-            } else if (msg.type === 'ride') {
-              toggleHelperRide();
-            }
+            if (msg.type === 'input') Object.assign(remoteInput, msg.data);
+            else if (msg.type === 'emote') { setBubble(state.helper, msg.text); sfxWave(); }
+            else if (msg.type === 'act') tryHelperAction();
+            else if (msg.type === 'ride') toggleHelperRide();
           } else {
-            if (msg.type === 'state') {
-              applySnapshot(msg.s);
-            } else if (msg.type === 'toast') {
-              showToast(msg.text);
-            } else if (msg.type === 'sfx') {
+            if (msg.type === 'state') applySnapshot(msg.s);
+            else if (msg.type === 'toast') showToast(msg.text);
+            else if (msg.type === 'sfx') {
               if (msg.name === 'horn') sfxHorn();
               else if (msg.name === 'coin') sfxCoin();
               else if (msg.name === 'bag') sfxBag();
@@ -1044,14 +1185,10 @@
             }
           }
         });
-
         c.on('close', () => {
           peerConnected = false;
           showToast('صاحبك خرج من الغرفة!');
-          if (mode === 'online_host') {
-            mode = 'ai';
-            showToast('صاحبك الذكي كمل يساعدك مؤقتاً!');
-          }
+          if (mode === 'online_host') mode = 'ai';
         });
       }
 
@@ -1064,16 +1201,10 @@
           conn.send({
             type: 'state',
             s: {
-              money: state.money,
-              trips: state.trips,
-              ratingSum: state.ratingSum,
-              ratingCount: state.ratingCount,
-              upgrades: state.upgrades,
-              taxi: state.taxi,
-              helper: state.helper,
-              mission: state.mission,
-              traffic: state.traffic,
-              timeOfDay
+              money: state.money, trips: state.trips,
+              ratingSum: state.ratingSum, ratingCount: state.ratingCount,
+              upgrades: state.upgrades, taxi: state.taxi, helper: state.helper,
+              mission: state.mission, traffic: state.traffic, timeOfDay, tramX: TRAM.x, tramDir: TRAM.dir
             }
           });
         } catch (e) {}
@@ -1081,15 +1212,15 @@
 
       function applySnapshot(s) {
         if (!s) return;
-        state.money = s.money;
-        state.trips = s.trips;
-        state.ratingSum = s.ratingSum;
-        state.ratingCount = s.ratingCount;
+        state.money = s.money; state.trips = s.trips;
+        state.ratingSum = s.ratingSum; state.ratingCount = s.ratingCount;
         state.upgrades = s.upgrades;
         Object.assign(state.taxi, s.taxi);
         Object.assign(state.helper, s.helper);
         state.mission = s.mission;
         state.traffic = s.traffic || state.traffic;
+        if (typeof s.tramX === 'number') TRAM.x = s.tramX;
+        if (typeof s.tramDir === 'number') TRAM.dir = s.tramDir;
         if (typeof s.timeOfDay === 'number' && s.timeOfDay !== timeOfDay) {
           timeOfDay = s.timeOfDay;
           document.getElementById('btnTime').textContent = TIME_LABELS[timeOfDay];
@@ -1097,58 +1228,47 @@
       }
 
       function hostBroadcastSfx(name) {
-        if (conn && peerConnected && mode === 'online_host') {
-          try { conn.send({ type: 'sfx', name }); } catch (e) {}
-        }
+        if (conn && peerConnected && mode === 'online_host') try { conn.send({ type: 'sfx', name }); } catch (e) {}
       }
       function hostBroadcastToast(text) {
         showToast(text);
-        if (conn && peerConnected && mode === 'online_host') {
-          try { conn.send({ type: 'toast', text }); } catch (e) {}
-        }
+        if (conn && peerConnected && mode === 'online_host') try { conn.send({ type: 'toast', text }); } catch (e) {}
       }
 
-      function createOnlineRoom() {
+      async function createOnlineRoom() {
         const status = document.getElementById('menuStatus');
-        if (typeof Peer === 'undefined') {
-          status.textContent = '⚠️ مكتبة اللعب أونلاين لم تحمّل — جرّب اللعب مع صاحبك الذكي أو أعد فتح الصفحة بالإنترنت.';
+        status.textContent = 'جاري تجهيز الغرفة أونلاين...';
+        const ok = await ensurePeerJS();
+        if (!ok) {
+          status.textContent = '⚠️ الشبكة منعت تحميل سيرفر الأونلاين — تقدر تلعب فوراً مع صاحبك الذكي أو على نفس الجهاز!';
           return;
         }
         cleanupPeer();
         roomCode = genRoomCode();
-        status.textContent = 'جاري إنشاء الغرفة...';
         peer = new Peer(peerIdFor(roomCode));
         peer.on('open', () => {
           status.textContent = '';
-          mode = 'online_host';
-          myRole = 'driver';
+          mode = 'online_host'; myRole = 'driver';
           resetWorld();
           document.getElementById('roomCodeDisplay').textContent = roomCode;
           document.getElementById('menuMain').classList.add('hidden');
           document.getElementById('menuRoom').classList.remove('hidden');
         });
-        peer.on('connection', (c) => {
-          setupConnHandlers(c, true);
-        });
+        peer.on('connection', (c) => setupConnHandlers(c, true));
         peer.on('error', (err) => {
-          status.textContent = 'تعذر إنشاء الغرفة (' + (err.type || 'خطأ شبكة') + '). تقدر تلعب فوراً مع صاحبك الذكي!';
+          status.textContent = 'تعذر إنشاء الغرفة (' + (err.type || 'خطأ شبكة') + '). جرّب اللعب مع صاحبك الذكي!';
         });
       }
 
-      function joinOnlineRoom(rawCode) {
+      async function joinOnlineRoom(rawCode) {
         const status = document.getElementById('menuStatus');
         const cleaned = rawCode.trim().toUpperCase();
-        if (!cleaned || cleaned.length < 4) {
-          status.textContent = 'اكتب كود الغرفة الأول (مثل: ALX-1234)';
-          return;
-        }
-        if (typeof Peer === 'undefined') {
-          status.textContent = '⚠️ مكتبة اللعب أونلاين غير متاحة حالياً — جرّب اللعب مع صاحبك الذكي!';
-          return;
-        }
+        if (!cleaned || cleaned.length < 4) { status.textContent = 'اكتب كود الغرفة الأول (مثل: ALX-1234)'; return; }
+        status.textContent = 'جاري الاتصال بالغرفة ' + cleaned + '...';
+        const ok = await ensurePeerJS();
+        if (!ok) { status.textContent = '⚠️ الشبكة منعت تحميل سيرفر الأونلاين — جرّب اللعب على نفس الجهاز!'; return; }
         cleanupPeer();
         roomCode = cleaned;
-        status.textContent = 'جاري الاتصال بالغرفة ' + cleaned + '...';
         peer = new Peer();
         peer.on('open', () => {
           const c = peer.connect(peerIdFor(cleaned), { reliable: true });
@@ -1160,72 +1280,126 @@
       }
 
       // ============================================================
-      // 6) INPUT HANDLING (Keyboard + Mobile Touch)
+      // 6) CONTROLS — STEERING WHEEL + PEDALS + BUTTONS + KEYBOARD
       // ============================================================
       const keys = {};
-      const touchKeys = { up: false, down: false, left: false, right: false };
+      const pedalState = { gas: false, brake: false, handbrake: false };
+      const btnSteer = { left: false, right: false };
+      const helperTouch = { up: false, down: false, left: false, right: false };
+
+      // Interactive Steering Wheel state (-1 = full left, 0 = center, +1 = full right)
+      let wheelAngle = 0; // -115..+115 degrees
+      let wheelDragging = false;
+      let wheelPointerId = null;
+      let wheelStartDeg = 0;
+      let wheelBaseAngle = 0;
+      const wheelWrap = document.getElementById('wheelWrap');
+      const wheelRing = document.getElementById('wheelRing');
+
+      function getPointerDeg(ev) {
+        const rect = wheelWrap.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI);
+      }
+
+      wheelWrap.addEventListener('pointerdown', (ev) => {
+        if (ev.target.closest('#wheelHornHub')) return; // let horn button work cleanly!
+        ev.preventDefault();
+        ensureAudio();
+        wheelDragging = true;
+        wheelPointerId = ev.pointerId;
+        wheelWrap.setPointerCapture(ev.pointerId);
+        wheelStartDeg = getPointerDeg(ev);
+        wheelBaseAngle = wheelAngle;
+      });
+      wheelWrap.addEventListener('pointermove', (ev) => {
+        if (!wheelDragging || ev.pointerId !== wheelPointerId) return;
+        let delta = getPointerDeg(ev) - wheelStartDeg;
+        if (delta > 180) delta -= 360;
+        if (delta < -180) delta += 360;
+        wheelAngle = Math.max(-115, Math.min(115, wheelBaseAngle + delta));
+      });
+      function releaseWheel(ev) {
+        if (ev.pointerId === wheelPointerId) { wheelDragging = false; wheelPointerId = null; }
+      }
+      wheelWrap.addEventListener('pointerup', releaseWheel);
+      wheelWrap.addEventListener('pointercancel', releaseWheel);
+
+      // Center horn button inside wheel
+      document.getElementById('wheelHornHub').addEventListener('pointerdown', (ev) => {
+        ev.preventDefault(); ev.stopPropagation(); triggerHorn();
+      });
+
+      // Bind realistic pedals (gas / brake / handbrake)
+      function bindHoldBtn(id, setter) {
+        const el = document.getElementById(id);
+        const on = (e) => { e.preventDefault(); ensureAudio(); setter(true); el.classList.add('pressed'); };
+        const off = (e) => { e.preventDefault(); setter(false); el.classList.remove('pressed'); };
+        el.addEventListener('pointerdown', on);
+        el.addEventListener('pointerup', off);
+        el.addEventListener('pointerleave', off);
+        el.addEventListener('pointercancel', off);
+      }
+      bindHoldBtn('pedalGas', (v) => pedalState.gas = v);
+      bindHoldBtn('pedalBrake', (v) => pedalState.brake = v);
+      bindHoldBtn('pedalHandbrake', (v) => pedalState.handbrake = v);
+      bindHoldBtn('btnSteerLeft', (v) => btnSteer.left = v);
+      bindHoldBtn('btnSteerRight', (v) => btnSteer.right = v);
+
+      document.querySelectorAll('[data-hkey]').forEach((btn) => {
+        const k = btn.getAttribute('data-hkey');
+        const on = (e) => { e.preventDefault(); helperTouch[k] = true; btn.classList.add('pressed'); ensureAudio(); };
+        const off = (e) => { e.preventDefault(); helperTouch[k] = false; btn.classList.remove('pressed'); };
+        btn.addEventListener('pointerdown', on);
+        btn.addEventListener('pointerup', off);
+        btn.addEventListener('pointerleave', off);
+        btn.addEventListener('pointercancel', off);
+      });
+
+      document.getElementById('helperActBtn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (mode === 'online_guest') { if (conn && peerConnected) conn.send({ type: 'act' }); }
+        else tryHelperAction();
+      });
+      document.getElementById('helperRideBtn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (mode === 'online_guest') { if (conn && peerConnected) conn.send({ type: 'ride' }); }
+        else toggleHelperRide();
+      });
 
       window.addEventListener('keydown', (e) => {
         if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
         const k = e.key.toLowerCase();
         keys[k] = true;
-        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
-          e.preventDefault();
-        }
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
         if (mode === 'menu') return;
-
-        if (k === ' ') {
-          triggerHorn();
-        } else if (k === 'e' || k === 'u') {
-          if (mode === 'online_guest') {
-            if (conn && peerConnected) conn.send({ type: 'act' });
-          } else {
-            tryHelperAction();
-          }
+        if (k === ' ') triggerHorn();
+        else if (k === 'e' || k === 'u') {
+          if (mode === 'online_guest') { if (conn && peerConnected) conn.send({ type: 'act' }); }
+          else tryHelperAction();
         } else if (k === 'r' || k === 'o' || k === 'f') {
-          if (mode === 'online_guest') {
-            if (conn && peerConnected) conn.send({ type: 'ride' });
-          } else {
-            toggleHelperRide();
-          }
+          if (mode === 'online_guest') { if (conn && peerConnected) conn.send({ type: 'ride' }); }
+          else toggleHelperRide();
         }
       });
+      window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
-      window.addEventListener('keyup', (e) => {
-        keys[e.key.toLowerCase()] = false;
-      });
+      function applySteerModeUI() {
+        const isWheel = steerMode === 'wheel';
+        document.getElementById('optWheel').classList.toggle('selected', isWheel);
+        document.getElementById('optButtons').classList.toggle('selected', !isWheel);
+        document.getElementById('wheelWrap').classList.toggle('hidden', !isWheel);
+        document.getElementById('steerBtns').classList.toggle('hidden', isWheel);
+        document.getElementById('btnSteerMode').textContent = isWheel ? '🛞 دركسيون' : '◀▶ أزرار';
+      }
+      applySteerModeUI();
 
-      // Touch controls binding
-      document.querySelectorAll('.t-btn[data-key]').forEach((btn) => {
-        const key = btn.getAttribute('data-key');
-        const onDown = (ev) => { ev.preventDefault(); touchKeys[key] = true; btn.classList.add('pressed'); ensureAudio(); };
-        const onUp = (ev) => { ev.preventDefault(); touchKeys[key] = false; btn.classList.remove('pressed'); };
-        btn.addEventListener('pointerdown', onDown);
-        btn.addEventListener('pointerup', onUp);
-        btn.addEventListener('pointerleave', onUp);
-        btn.addEventListener('pointercancel', onUp);
-      });
-
-      document.getElementById('touchHornBtn').addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        triggerHorn();
-      });
-      document.getElementById('touchActBtn').addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        if (mode === 'online_guest') {
-          if (conn && peerConnected) conn.send({ type: 'act' });
-        } else {
-          tryHelperAction();
-        }
-      });
-      document.getElementById('touchRideBtn').addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        if (mode === 'online_guest') {
-          if (conn && peerConnected) conn.send({ type: 'ride' });
-        } else {
-          toggleHelperRide();
-        }
-      });
+      function setSteerMode(next) {
+        steerMode = next;
+        persistSave();
+        applySteerModeUI();
+      }
 
       function triggerHorn() {
         state.taxi.hornTimer = 0.45;
@@ -1245,31 +1419,15 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
       }
-
-      function setBubble(ent, text, dur = 2.2) {
-        ent.bubble = text;
-        ent.bubbleTimer = dur;
-      }
-
-      function addPopup(x, y, text, color = '#ffd447') {
-        state.popups.push({ x, y, text, color, life: 1.4, vy: -34 });
-      }
-
+      function setBubble(ent, text, dur = 2.2) { ent.bubble = text; ent.bubbleTimer = dur; }
+      function addPopup(x, y, text, color = '#ffd447') { state.popups.push({ x, y, text, color, life: 1.4, vy: -34 }); }
       function spawnBurst(x, y, color, count = 8, speed = 70) {
         for (let i = 0; i < count; i++) {
           const a = Math.random() * Math.PI * 2;
           const sp = speed * (0.4 + Math.random() * 0.8);
-          state.particles.push({
-            x, y,
-            vx: Math.cos(a) * sp,
-            vy: Math.sin(a) * sp,
-            life: 0.45 + Math.random() * 0.35,
-            size: 3 + Math.random() * 5,
-            color
-          });
+          state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.45 + Math.random() * 0.35, size: 3 + Math.random() * 5, color });
         }
       }
-
       function getNearestStation(x, y, typeFilter = null) {
         let best = null, bestD = 9999;
         for (const st of STATIONS) {
@@ -1279,13 +1437,8 @@
         }
         return best;
       }
-
       function collideRect(x, y, radius) {
-        // World borders (north is sea!)
-        if (y < SEA_Y + 55 + radius) return true;
-        if (y > WORLD_H - 30 - radius) return true;
-        if (x < 30 + radius) return true;
-        if (x > WORLD_W - 30 - radius) return true;
+        if (y < SEA_Y + 58 + radius || y > WORLD_H - 30 - radius || x < 30 + radius || x > WORLD_W - 30 - radius) return true;
         for (const b of BUILDINGS) {
           const cx = Math.max(b.x, Math.min(x, b.x + b.w));
           const cy = Math.max(b.y, Math.min(y, b.y + b.h));
@@ -1295,155 +1448,103 @@
       }
 
       // ============================================================
-      // 8) HELPER ACTIONS (BAGS, CLEAN, GAS, REPAIR, TEA, RIDE)
+      // 8) HELPER ACTIONS
       // ============================================================
       function toggleHelperRide() {
-        const h = state.helper;
-        const t = state.taxi;
+        const h = state.helper, t = state.taxi;
         if (h.inTaxi) {
           h.inTaxi = false;
           h.x = t.x + Math.cos(t.angle + Math.PI / 2) * 44;
           h.y = t.y + Math.sin(t.angle + Math.PI / 2) * 44;
           setBubble(h, 'نزلت أساعدك! 💪', 1.4);
-        } else {
-          if (Math.hypot(h.x - t.x, h.y - t.y) < 95) {
-            if (h.carrying > 0 && state.mission && state.mission.phase === 'pickup') {
-              // Automatically load suitcase when hopping in!
-              state.mission.bagsLoaded += h.carrying;
-              h.carrying = 0;
-              sfxBag();
-              hostBroadcastSfx('bag');
-              addPopup(t.x, t.y - 36, 'شنطة اترصّت! 🧳', '#ffd447');
-            }
-            h.inTaxi = true;
-            setBubble(h, 'يلا يا أسطى! 🚕', 1.2);
-          } else {
-            showToast('قرّب من التاكسي عشان تركب!');
+        } else if (Math.hypot(h.x - t.x, h.y - t.y) < 95) {
+          if (h.carrying > 0 && state.mission && state.mission.phase === 'pickup') {
+            state.mission.bagsLoaded += h.carrying; h.carrying = 0;
+            sfxBag(); hostBroadcastSfx('bag');
+            addPopup(t.x, t.y - 36, 'شنطة اترصّت! 🧳', '#ffd447');
           }
+          h.inTaxi = true; setBubble(h, 'يلا يا أسطى! 🚕', 1.2);
+        } else {
+          showToast('قرّب من التاكسي عشان تركب!');
         }
       }
 
       function tryHelperAction() {
-        const h = state.helper;
-        const t = state.taxi;
-        const m = state.mission;
+        const h = state.helper, t = state.taxi, m = state.mission;
+        if (h.inTaxi) { toggleHelperRide(); return; }
 
-        if (h.inTaxi) {
-          toggleHelperRide();
-          return;
-        }
-
-        // 1) Tea kiosk boost
         const tea = getNearestStation(h.x, h.y, 'tea');
         if (tea) {
-          h.boostTimer = 14;
-          t.turbo = 9;
-          sfxTea();
-          hostBroadcastSfx('tea');
-          setBubble(h, 'شاي بالنعناع! تيربو! ☕', 2);
-          addPopup(h.x, h.y - 32, 'تيربو + سرعة! ☕🔥', '#2ecc71');
+          h.boostTimer = 14; t.turbo = 9;
+          sfxTea(); hostBroadcastSfx('tea');
+          setBubble(h, 'تيربو إسكندراني! ☕🔥', 2);
+          addPopup(h.x, h.y - 32, 'تيربو + سرعة!', '#2ecc71');
           spawnBurst(h.x, h.y, '#2ecc71', 12, 85);
           return;
         }
-
-        // 2) Pick up suitcase from ground during pickup phase
-        if (m && m.phase === 'pickup' && h.carrying === 0 && m.bagsGround > 0) {
-          const dPax = Math.hypot(h.x - m.px, h.y - m.py);
-          if (dPax < 95) {
-            h.carrying = 1;
-            m.bagsGround -= 1;
-            sfxBag();
-            hostBroadcastSfx('bag');
-            setBubble(h, 'شيلت الشنطة! 🧳', 1.5);
-            addPopup(h.x, h.y - 30, 'شنطة معاك!', '#ffd447');
-            return;
-          }
+        if (m && m.phase === 'pickup' && h.carrying === 0 && m.bagsGround > 0 && Math.hypot(h.x - m.px, h.y - m.py) < 95) {
+          h.carrying = 1; m.bagsGround -= 1;
+          sfxBag(); hostBroadcastSfx('bag');
+          setBubble(h, 'شيلت الشنطة! 🧳', 1.5);
+          addPopup(h.x, h.y - 30, 'شنطة معاك!', '#ffd447');
+          return;
         }
-
-        // 3) Put suitcase into taxi trunk
         const dTaxi = Math.hypot(h.x - t.x, h.y - t.y);
         if (m && m.phase === 'pickup' && h.carrying > 0 && dTaxi < 105) {
-          m.bagsLoaded += h.carrying;
-          h.carrying = 0;
-          sfxBag();
-          hostBroadcastSfx('bag');
+          m.bagsLoaded += h.carrying; h.carrying = 0;
+          sfxBag(); hostBroadcastSfx('bag');
           setBubble(h, 'تمام في الشنطة! ✅', 1.5);
           addPopup(t.x, t.y - 35, `الشنط: ${m.bagsLoaded}/${m.bagsTotal}`, '#ffd447');
           spawnBurst(t.x, t.y, '#f5b800', 8, 60);
           return;
         }
-
-        // 4) Unload suitcase at dropoff
-        if (m && m.phase === 'dropoff' && dTaxi < 110 && m.bagsDelivered < m.bagsTotal) {
-          const dDest = Math.hypot(t.x - m.dx, t.y - m.dy);
-          if (dDest < 170) {
-            m.bagsDelivered = m.bagsTotal;
-            m.bagsLoaded = 0;
-            sfxBag();
-            hostBroadcastSfx('bag');
-            addPopup(m.dx, m.dy - 40, 'كل الشنط اتنزّلت! 🧳✨', '#2ecc71');
-            completeDropoff();
-            return;
-          }
+        if (m && m.phase === 'dropoff' && dTaxi < 110 && Math.hypot(t.x - m.dx, t.y - m.dy) < 170) {
+          m.bagsDelivered = m.bagsTotal; m.bagsLoaded = 0;
+          sfxBag(); hostBroadcastSfx('bag');
+          addPopup(m.dx, m.dy - 40, 'كل الشنط اتنزّلت! 🧳✨', '#2ecc71');
+          completeDropoff();
+          return;
         }
-
-        // 5) Gas station refuel near taxi
         const gasSt = getNearestStation(t.x, t.y, 'gas') || getNearestStation(h.x, h.y, 'gas');
         if (gasSt && dTaxi < 130 && t.fuel < 99) {
-          t.fuel = Math.min(100, t.fuel + 32);
-          sfxGas();
-          setBubble(h, 'بنزين زيادة! ⛽', 1.4);
-          addPopup(t.x, t.y - 32, 'بنزين +32% ⛽', '#2ecc71');
+          t.fuel = Math.min(100, t.fuel + 34);
+          sfxGas(); setBubble(h, 'بنزين زيادة! ⛽', 1.4);
+          addPopup(t.x, t.y - 32, 'بنزين +34% ⛽', '#2ecc71');
           spawnBurst(t.x, t.y, '#2ecc71', 8, 55);
           return;
         }
-
-        // 6) Repair at garage or quick wrench near taxi
         const fixSt = getNearestStation(t.x, t.y, 'fix');
         if (dTaxi < 115 && t.hp < 98) {
           const amt = fixSt ? 45 : 18;
           t.hp = Math.min(100, t.hp + amt);
-          sfxClean();
-          setBubble(h, fixSt ? 'اتصلّحت زي الفل! 🔧' : 'تظبيط سريع! 🔧', 1.4);
+          sfxClean(); setBubble(h, fixSt ? 'اتصلّحت زي الفل! 🔧' : 'تظبيط سريع! 🔧', 1.4);
           addPopup(t.x, t.y - 32, `تصليح +${amt}% 🔧`, '#f1c40f');
           spawnBurst(t.x, t.y, '#f1c40f', 10, 65);
           return;
         }
-
-        // 7) Clean / Wash taxi anywhere (faster at car wash!)
         if (dTaxi < 115 && t.clean < 99) {
           const washSt = getNearestStation(t.x, t.y, 'wash');
           const amt = washSt ? 55 : 28;
           t.clean = Math.min(100, t.clean + amt);
-          sfxClean();
-          hostBroadcastSfx('clean');
+          sfxClean(); hostBroadcastSfx('clean');
           setBubble(h, 'نضيفة زي الفل! ✨', 1.4);
           addPopup(t.x, t.y - 32, `نظافة +${amt}% 🧽`, '#4dd8f5');
           spawnBurst(t.x, t.y, '#7ee8fa', 12, 75);
           return;
         }
-
         setBubble(h, 'مفيش حاجة هنا!', 1.0);
       }
 
       function completeDropoff() {
-        const m = state.mission;
-        if (!m) return;
+        const m = state.mission; if (!m) return;
         const cleanBonus = state.taxi.clean > 70 ? 25 : 0;
         const bagBonus = m.bagsTotal * 12;
         const acBonus = state.upgrades.ac * 18;
         const total = m.fare + cleanBonus + bagBonus + acBonus;
-        state.money += total;
-        state.trips += 1;
-
-        const tripStars = Math.max(2, Math.min(5,
-          3.5 + (state.taxi.clean > 65 ? 0.8 : -0.5) + (state.taxi.hp > 60 ? 0.7 : -0.4)
-        ));
-        state.ratingSum += tripStars;
+        state.money += total; state.trips += 1;
+        state.ratingSum += Math.max(2, Math.min(5, 3.5 + (state.taxi.clean > 65 ? 0.8 : -0.5) + (state.taxi.hp > 60 ? 0.7 : -0.4)));
         state.ratingCount += 1;
-
-        sfxCoin();
-        hostBroadcastSfx('coin');
+        sfxCoin(); hostBroadcastSfx('coin');
         hostBroadcastToast(`💰 وصلت ${m.paxName}! أخدت ${total} ج.م (بقشيش +${cleanBonus + bagBonus + acBonus})`);
         addPopup(state.taxi.x, state.taxi.y - 46, `+${total} ج.م 💰`, '#ffd447');
         spawnBurst(state.taxi.x, state.taxi.y, '#ffd447', 16, 100);
@@ -1452,158 +1553,127 @@
         spawnMission();
       }
 
-      // ============================================================
-      // 9) AI HELPER (runs seamlessly in 'ai' mode!)
-      // ============================================================
       function updateAIHelper(dt) {
-        const h = state.helper;
-        const t = state.taxi;
-        const m = state.mission;
-
-        const moveSpeed = 165 * (h.boostTimer > 0 ? 1.45 : 1);
-        let tx = t.x + 60, ty = t.y + 42;
-        let wantAct = false;
+        const h = state.helper, t = state.taxi, m = state.mission;
+        const moveSpeed = 168 * (h.boostTimer > 0 ? 1.45 : 1);
+        let tx = t.x + 60, ty = t.y + 42, wantAct = false;
 
         if (m && m.phase === 'pickup' && m.bagsGround > 0 && h.carrying === 0) {
           if (h.inTaxi && Math.hypot(t.x - m.px, t.y - m.py) < 160) toggleHelperRide();
-          if (!h.inTaxi) {
-            tx = m.px; ty = m.py;
-            if (Math.hypot(h.x - m.px, h.y - m.py) < 55) wantAct = true;
-          }
+          if (!h.inTaxi) { tx = m.px; ty = m.py; if (Math.hypot(h.x - m.px, h.y - m.py) < 55) wantAct = true; }
         } else if (m && m.phase === 'pickup' && h.carrying > 0) {
-          tx = t.x; ty = t.y;
-          if (Math.hypot(h.x - t.x, h.y - t.y) < 75) wantAct = true;
+          tx = t.x; ty = t.y; if (Math.hypot(h.x - t.x, h.y - t.y) < 75) wantAct = true;
         } else if (m && m.phase === 'dropoff' && Math.hypot(t.x - m.dx, t.y - m.dy) < 155 && Math.abs(t.speed) < 35) {
           if (h.inTaxi) toggleHelperRide();
-          tx = t.x; ty = t.y;
-          wantAct = true;
+          tx = t.x; ty = t.y; wantAct = true;
         } else if (!h.inTaxi && Math.hypot(t.x - h.x, t.y - h.y) < 110 && Math.abs(t.speed) < 28 && (t.clean < 62 || (getNearestStation(t.x, t.y, 'gas') && t.fuel < 85) || (getNearestStation(t.x, t.y, 'fix') && t.hp < 85))) {
-          tx = t.x + Math.cos(t.angle + Math.PI / 2) * 44;
-          ty = t.y + Math.sin(t.angle + Math.PI / 2) * 44;
+          tx = t.x + Math.cos(t.angle + Math.PI / 2) * 44; ty = t.y + Math.sin(t.angle + Math.PI / 2) * 44;
           if (Math.hypot(h.x - t.x, h.y - t.y) < 88) wantAct = true;
-        } else if (Math.abs(t.speed) > 95 && Math.hypot(t.x - h.x, t.y - h.y) < 280) {
-          if (!h.inTaxi) {
-            tx = t.x; ty = t.y;
-            if (Math.hypot(h.x - t.x, h.y - t.y) < 85) toggleHelperRide();
-          }
-        } else if (!h.inTaxi && Math.hypot(t.x - h.x, t.y - h.y) > 220) {
-          tx = t.x; ty = t.y;
-          if (Math.hypot(h.x - t.x, h.y - t.y) < 85) toggleHelperRide();
+        } else if ((Math.abs(t.speed) > 95 && Math.hypot(t.x - h.x, t.y - h.y) < 280) || (!h.inTaxi && Math.hypot(t.x - h.x, t.y - h.y) > 220)) {
+          if (!h.inTaxi) { tx = t.x; ty = t.y; if (Math.hypot(h.x - t.x, h.y - t.y) < 85) toggleHelperRide(); }
         }
 
-        if (h.inTaxi) {
-          h.x = t.x; h.y = t.y;
-          return;
-        }
-
-        const dx = tx - h.x, dy = ty - h.y;
-        const d = Math.hypot(dx, dy);
+        if (h.inTaxi) { h.x = t.x; h.y = t.y; return; }
+        const dx = tx - h.x, dy = ty - h.y, d = Math.hypot(dx, dy);
         if (d > 14) {
-          const nx = h.x + (dx / d) * moveSpeed * dt;
-          const ny = h.y + (dy / d) * moveSpeed * dt;
+          const nx = h.x + (dx / d) * moveSpeed * dt, ny = h.y + (dy / d) * moveSpeed * dt;
           if (!collideRect(nx, ny, 14)) { h.x = nx; h.y = ny; }
           h.walkPhase += dt * 11;
         }
         h.actionTimer -= dt;
-        if (wantAct && h.actionTimer <= 0) {
-          tryHelperAction();
-          h.actionTimer = 0.75;
-        }
+        if (wantAct && h.actionTimer <= 0) { tryHelperAction(); h.actionTimer = 0.75; }
       }
 
       // ============================================================
-      // 10) MAIN SIMULATION LOOP
+      // 9) SIMULATION LOOP
       // ============================================================
       function update(dt) {
-        if (mode === 'menu') {
-          state.time += dt;
-          return;
-        }
         state.time += dt;
+        if (mode === 'menu') { updateFX(dt); return; }
 
-        // Guest only animates FX & sends input to host
         if (mode === 'online_guest') {
           const inp = {
-            up: !!(keys['w'] || keys['arrowup'] || touchKeys.up),
-            down: !!(keys['s'] || keys['arrowdown'] || touchKeys.down),
-            left: !!(keys['a'] || keys['arrowleft'] || touchKeys.left),
-            right: !!(keys['d'] || keys['arrowright'] || touchKeys.right)
+            up: !!(keys['w'] || keys['arrowup'] || helperTouch.up),
+            down: !!(keys['s'] || keys['arrowdown'] || helperTouch.down),
+            left: !!(keys['a'] || keys['arrowleft'] || helperTouch.left),
+            right: !!(keys['d'] || keys['arrowright'] || helperTouch.right)
           };
-          if (conn && peerConnected) {
-            try { conn.send({ type: 'input', data: inp }); } catch (e) {}
-          }
+          if (conn && peerConnected) try { conn.send({ type: 'input', data: inp }); } catch (e) {}
           updateFX(dt);
           return;
         }
 
-        const t = state.taxi;
-        const h = state.helper;
+        const t = state.taxi, h = state.helper;
+        const gasPressed = (myRole === 'driver' && (pedalState.gas || !!(keys['w'] || keys['arrowup'])));
+        const brakePressed = (myRole === 'driver' && (pedalState.brake || !!(keys['s'] || keys['arrowdown'])));
+        const handbrakePressed = (myRole === 'driver' && pedalState.handbrake);
 
-        // ---- Driver Input ----
-        const drvUp = (mode === 'local' ? !!(keys['w'] || keys['arrowup']) : !!(keys['w'] || keys['arrowup'] || touchKeys.up));
-        const drvDown = (mode === 'local' ? !!(keys['s'] || keys['arrowdown']) : !!(keys['s'] || keys['arrowdown'] || touchKeys.down));
-        const drvLeft = (mode === 'local' ? !!(keys['a'] || keys['arrowleft']) : !!(keys['a'] || keys['arrowleft'] || touchKeys.left));
-        const drvRight = (mode === 'local' ? !!(keys['d'] || keys['arrowright']) : !!(keys['d'] || keys['arrowright'] || touchKeys.right));
+        // Visually depress pedals even when controlled via keyboard!
+        document.getElementById('pedalGas').classList.toggle('pressed', gasPressed);
+        document.getElementById('pedalBrake').classList.toggle('pressed', brakePressed);
+        document.getElementById('pedalHandbrake').classList.toggle('pressed', handbrakePressed);
 
-        const maxSpeed = (290 + state.upgrades.engine * 48) * (t.turbo > 0 ? 1.28 : 1) * (t.fuel <= 0.1 ? 0.32 : 1);
-        const accel = 320 + state.upgrades.engine * 45;
-        const friction = 2.6;
+        // Steering input (-1..+1) from Steering Wheel OR Buttons OR Keyboard
+        let steerInput = 0;
+        if (myRole === 'driver') {
+          if (keys['a'] || keys['arrowleft'] || btnSteer.left) steerInput = -1;
+          else if (keys['d'] || keys['arrowright'] || btnSteer.right) steerInput = 1;
+          else steerInput = wheelAngle / 115;
 
-        if (drvUp) t.speed += accel * dt;
-        else if (drvDown) t.speed -= accel * 0.72 * dt;
-        else t.speed -= t.speed * Math.min(1, friction * dt);
+          // Smooth spring-back for steering wheel when not dragging
+          if (!wheelDragging) {
+            if (keys['a'] || keys['arrowleft']) wheelAngle += (-95 - wheelAngle) * Math.min(1, dt * 10);
+            else if (keys['d'] || keys['arrowright']) wheelAngle += (95 - wheelAngle) * Math.min(1, dt * 10);
+            else wheelAngle *= Math.pow(0.08, dt);
+            if (Math.abs(wheelAngle) < 0.4) wheelAngle = 0;
+          }
+          wheelRing.style.transform = `rotate(${wheelAngle.toFixed(1)}deg)`;
+        }
 
-        t.speed = Math.max(-135, Math.min(maxSpeed, t.speed));
+        const maxSpeed = (300 + state.upgrades.engine * 48) * (t.turbo > 0 ? 1.3 : 1) * (t.fuel <= 0.1 ? 0.32 : 1);
+        const accel = 335 + state.upgrades.engine * 48;
+        t.braking = brakePressed || handbrakePressed;
 
-        const steerStrength = (Math.min(1, Math.abs(t.speed) / 90)) * (t.speed >= 0 ? 1 : -1);
-        const turnRate = 2.85;
-        if (drvLeft) t.angle -= turnRate * steerStrength * dt;
-        if (drvRight) t.angle += turnRate * steerStrength * dt;
+        if (handbrakePressed) {
+          t.speed -= t.speed * Math.min(1, 5.2 * dt);
+        } else if (gasPressed) {
+          t.speed += accel * dt;
+        } else if (brakePressed) {
+          t.speed -= accel * (t.speed > 20 ? 1.25 : 0.72) * dt;
+        } else {
+          t.speed -= t.speed * Math.min(1, 2.3 * dt);
+        }
+        t.speed = Math.max(-145, Math.min(maxSpeed, t.speed));
 
-        // Move taxi with collision
+        const steerStrength = Math.min(1, Math.abs(t.speed) / 85) * (t.speed >= 0 ? 1 : -1);
+        const driftBoost = handbrakePressed ? 1.45 : 1;
+        t.angle += steerInput * 2.9 * driftBoost * steerStrength * dt;
+
         const nx = t.x + Math.cos(t.angle) * t.speed * dt;
         const ny = t.y + Math.sin(t.angle) * t.speed * dt;
-        if (!collideRect(nx, ny, 24)) {
-          t.x = nx;
-          t.y = ny;
-        } else {
-          if (Math.abs(t.speed) > 90) {
-            t.hp = Math.max(10, t.hp - 3.5);
-            sfxBump();
-            spawnBurst(nx, ny, '#f5b800', 6, 65);
-          }
+        if (!collideRect(nx, ny, 24)) { t.x = nx; t.y = ny; }
+        else {
+          if (Math.abs(t.speed) > 90) { t.hp = Math.max(10, t.hp - 3.5); sfxBump(); spawnBurst(nx, ny, '#f5b800', 6, 65); }
           t.speed *= -0.35;
         }
 
-        // Skid marks on sharp turns
-        if ((drvLeft || drvRight) && Math.abs(t.speed) > 190 && Math.random() < 0.55) {
-          state.skids.push({ x: t.x, y: t.y, life: 1.8 });
-          if (state.skids.length > 90) state.skids.shift();
+        if ((Math.abs(steerInput) > 0.5 || handbrakePressed) && Math.abs(t.speed) > 165 && Math.random() < 0.6) {
+          state.skids.push({ x: t.x, y: t.y, life: 2.0 });
+          if (state.skids.length > 100) state.skids.shift();
         }
 
-        // Consume fuel & cleanliness as you drive
         const movingFactor = Math.abs(t.speed) / 260;
-        const fuelSave = 1 - state.upgrades.tank * 0.18;
-        const dirtSave = 1 - state.upgrades.shine * 0.22;
         if (movingFactor > 0.08) {
-          t.fuel = Math.max(0, t.fuel - movingFactor * 1.15 * fuelSave * dt);
-          t.clean = Math.max(0, t.clean - movingFactor * 1.55 * dirtSave * dt);
+          t.fuel = Math.max(0, t.fuel - movingFactor * 1.1 * (1 - state.upgrades.tank * 0.18) * dt);
+          t.clean = Math.max(0, t.clean - movingFactor * 1.45 * (1 - state.upgrades.shine * 0.22) * dt);
         }
 
-        // Passive slow station services when driver parks inside
         const stUnder = getNearestStation(t.x, t.y);
-        if (stUnder && Math.abs(t.speed) < 35) {
-          if (stUnder.type === 'gas' && t.fuel < 100) {
-            t.fuel = Math.min(100, t.fuel + (h.inTaxi ? 11 : 18) * dt);
-          } else if (stUnder.type === 'wash' && t.clean < 100) {
-            t.clean = Math.min(100, t.clean + 22 * dt);
-          } else if (stUnder.type === 'fix' && t.hp < 100) {
-            t.hp = Math.min(100, t.hp + 20 * dt);
-          } else if (stUnder.type === 'tea' && t.turbo < 3) {
-            t.turbo = 8;
-            sfxTea();
-            addPopup(t.x, t.y - 35, 'شاي إسكندرية! تيربو! ☕', '#2ecc71');
-          }
+        if (stUnder && Math.abs(t.speed) < 38) {
+          if (stUnder.type === 'gas' && t.fuel < 100) t.fuel = Math.min(100, t.fuel + (h.inTaxi ? 12 : 20) * dt);
+          else if (stUnder.type === 'wash' && t.clean < 100) t.clean = Math.min(100, t.clean + 24 * dt);
+          else if (stUnder.type === 'fix' && t.hp < 100) t.hp = Math.min(100, t.hp + 22 * dt);
+          else if (stUnder.type === 'tea' && t.turbo < 3) { t.turbo = 9; sfxTea(); addPopup(t.x, t.y - 35, 'تيربو إسكندراني! ☕', '#2ecc71'); }
         }
 
         if (t.turbo > 0) t.turbo = Math.max(0, t.turbo - dt);
@@ -1612,69 +1682,54 @@
         if (h.bubbleTimer > 0) h.bubbleTimer -= dt;
         if (h.boostTimer > 0) h.boostTimer = Math.max(0, h.boostTimer - dt);
 
-        // ---- Helper Update ----
-        if (mode === 'ai') {
-          updateAIHelper(dt);
-        } else if (mode === 'local') {
-          updateManualHelper(dt, keys['i'], keys['k'], keys['j'], keys['l']);
-        } else if (mode === 'online_host') {
-          updateManualHelper(dt, remoteInput.up, remoteInput.down, remoteInput.left, remoteInput.right);
-        }
+        // Update helper
+        if (mode === 'ai') updateAIHelper(dt);
+        else if (mode === 'local') updateManualHelper(dt, keys['i'], keys['k'], keys['j'], keys['l']);
+        else if (mode === 'online_host') updateManualHelper(dt, remoteInput.up, remoteInput.down, remoteInput.left, remoteInput.right);
 
-        // ---- Traffic Update ----
+        // Update Alexandria Yellow Tram!
+        TRAM.x += TRAM.dir * TRAM.speed * dt;
+        if (TRAM.x > 2240) TRAM.dir = -1;
+        if (TRAM.x < 560) TRAM.dir = 1;
+
+        // Traffic
         for (const car of state.traffic) {
-          car.x += car.vx * dt;
-          car.y += car.vy * dt;
+          car.x += car.vx * dt; car.y += car.vy * dt;
           if (car.vx > 0 && car.x > WORLD_W + 60) car.x = -60;
           if (car.vx < 0 && car.x < -60) car.x = WORLD_W + 60;
           if (car.vy > 0 && car.y > WORLD_H + 60) car.y = SEA_Y + 80;
           if (car.vy < 0 && car.y < SEA_Y + 70) car.y = WORLD_H + 50;
-
           if (Math.hypot(car.x - t.x, car.y - t.y) < 38) {
             if (Math.abs(t.speed) > 65) {
-              t.hp = Math.max(10, t.hp - 5);
-              t.clean = Math.max(0, t.clean - 4);
-              sfxBump();
-              addPopup(t.x, t.y - 30, 'خبطة! روح الورشة!', '#e74c3c');
+              t.hp = Math.max(10, t.hp - 5); t.clean = Math.max(0, t.clean - 4);
+              sfxBump(); addPopup(t.x, t.y - 30, 'خبطة! روح الورشة!', '#e74c3c');
               spawnBurst((car.x + t.x) / 2, (car.y + t.y) / 2, '#fff', 6, 70);
             }
             const ang = Math.atan2(t.y - car.y, t.x - car.x);
-            t.x += Math.cos(ang) * 18;
-            t.y += Math.sin(ang) * 18;
-            t.speed *= 0.35;
+            t.x += Math.cos(ang) * 18; t.y += Math.sin(ang) * 18; t.speed *= 0.35;
           }
         }
 
-        // ---- Mission Logic ----
+        // Mission logic
         const m = state.mission;
         if (m) {
           m.timer += dt;
           if (m.phase === 'pickup') {
             const dT = Math.hypot(t.x - m.px, t.y - m.py);
-            // Driver stops near passenger: passenger hops in automatically!
-            if (dT < 105 && Math.abs(t.speed) < 60 && !m.paxLoaded) {
-              m.paxLoaded = true;
-              sfxWave();
+            if (dT < 105 && Math.abs(t.speed) < 62 && !m.paxLoaded) {
+              m.paxLoaded = true; sfxWave();
               setBubble(t, `على ${m.toName} يا أسطى!`, 2.2);
               addPopup(m.px, m.py - 32, 'الزبون ركب! 🚕', '#2ecc71');
             }
-            // Start dropoff once passenger loaded AND all bags loaded (or if taxi drives away with pax, auto-load reminder)
             if (m.paxLoaded && m.bagsLoaded >= m.bagsTotal) {
               m.phase = 'dropoff';
               if (mode === 'ai' && !h.inTaxi) toggleHelperRide();
               hostBroadcastToast(`🚀 يلا على ${m.toName}! (${m.fare} ج.م)`);
-            } else if (m.paxLoaded && m.bagsLoaded < m.bagsTotal && dT > 190 && mode === 'ai') {
-              // Ensure solo player never gets softlocked
-              m.bagsGround = 0;
-              m.bagsLoaded = m.bagsTotal;
-              m.phase = 'dropoff';
+            } else if (m.paxLoaded && m.bagsLoaded < m.bagsTotal && dT > 195 && mode === 'ai') {
+              m.bagsGround = 0; m.bagsLoaded = m.bagsTotal; m.phase = 'dropoff';
             }
           } else if (m.phase === 'dropoff') {
-            const dDest = Math.hypot(t.x - m.dx, t.y - m.dy);
-            if (dDest < 135 && Math.abs(t.speed) < 42) {
-              // Dropoff completes once stopped (helper unloads bags automatically or quickly)
-              completeDropoff();
-            }
+            if (Math.hypot(t.x - m.dx, t.y - m.dy) < 135 && Math.abs(t.speed) < 42) completeDropoff();
           }
         }
 
@@ -1683,20 +1738,15 @@
       }
 
       function updateManualHelper(dt, up, down, left, right) {
-        const h = state.helper;
-        const t = state.taxi;
-        if (h.inTaxi) {
-          h.x = t.x; h.y = t.y;
-          return;
-        }
+        const h = state.helper, t = state.taxi;
+        if (h.inTaxi) { h.x = t.x; h.y = t.y; return; }
         let vx = (right ? 1 : 0) - (left ? 1 : 0);
         let vy = (down ? 1 : 0) - (up ? 1 : 0);
         const mag = Math.hypot(vx, vy);
         if (mag > 0) {
           vx /= mag; vy /= mag;
-          const sp = 185 * (h.boostTimer > 0 ? 1.4 : 1) * (h.carrying > 0 ? 0.86 : 1);
-          const nx = h.x + vx * sp * dt;
-          const ny = h.y + vy * sp * dt;
+          const sp = 188 * (h.boostTimer > 0 ? 1.4 : 1) * (h.carrying > 0 ? 0.86 : 1);
+          const nx = h.x + vx * sp * dt, ny = h.y + vy * sp * dt;
           if (!collideRect(nx, ny, 14)) { h.x = nx; h.y = ny; }
           h.walkPhase += dt * 12;
         }
@@ -1709,8 +1759,7 @@
           if (b.sp < 0 && b.x < -70) b.x = WORLD_W + 70;
         }
         for (let i = state.particles.length - 1; i >= 0; i--) {
-          const p = state.particles[i];
-          p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+          const p = state.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
           if (p.life <= 0) state.particles.splice(i, 1);
         }
         for (let i = state.skids.length - 1; i >= 0; i--) {
@@ -1718,24 +1767,22 @@
           if (state.skids[i].life <= 0) state.skids.splice(i, 1);
         }
         for (let i = state.popups.length - 1; i >= 0; i--) {
-          const p = state.popups[i];
-          p.y += p.vy * dt; p.life -= dt;
+          const p = state.popups[i]; p.y += p.vy * dt; p.life -= dt;
           if (p.life <= 0) state.popups.splice(i, 1);
         }
       }
 
       // ============================================================
-      // 11) RENDERING — ALEXANDRIA CORNICHE + LANDMARKS + TAXI
+      // 10) RENDERING
       // ============================================================
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
       let viewW = 800, viewH = 600;
-      const cam = { x: 1050, y: 470 };
+      const cam = { x: 1080, y: 472 };
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        viewW = window.innerWidth;
-        viewH = window.innerHeight;
+        viewW = window.innerWidth; viewH = window.innerHeight;
         canvas.width = Math.floor(viewW * dpr);
         canvas.height = Math.floor(viewH * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1744,102 +1791,91 @@
       resize();
 
       function render() {
-        // Camera follows active player (driver or helper)
         const target = (myRole === 'helper' && !state.helper.inTaxi) ? state.helper : state.taxi;
         cam.x += (target.x - cam.x) * 0.1;
         cam.y += (target.y - cam.y) * 0.1;
-        const offX = viewW / 2 - cam.x;
-        const offY = viewH / 2 - cam.y;
+        const offX = viewW / 2 - cam.x, offY = viewH / 2 - cam.y;
 
         ctx.save();
         ctx.fillStyle = '#d4c39e';
         ctx.fillRect(0, 0, viewW, viewH);
-
         ctx.translate(offX, offY);
 
-        // 1) Mediterranean Sea + Animated Waves
+        // Sea
         const seaGrad = ctx.createLinearGradient(0, 0, 0, SEA_Y);
         seaGrad.addColorStop(0, timeOfDay === 2 ? '#052233' : (timeOfDay === 1 ? '#134e6f' : '#0b6d94'));
         seaGrad.addColorStop(1, timeOfDay === 2 ? '#0c3e59' : (timeOfDay === 1 ? '#1f7a8c' : '#18a0c2'));
         ctx.fillStyle = seaGrad;
         ctx.fillRect(-400, -300, WORLD_W + 800, SEA_Y + 300);
 
-        // Animated sea ripples
-        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-        ctx.lineWidth = 2;
+        // Waves
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2;
         for (let row = 45; row < SEA_Y - 12; row += 44) {
           for (let x = -40; x < WORLD_W + 40; x += 140) {
             const wx = x + Math.sin(state.time * 1.4 + row * 0.1) * 18;
-            ctx.beginPath();
-            ctx.moveTo(wx, row);
-            ctx.quadraticCurveTo(wx + 22, row - 6, wx + 44, row);
-            ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(wx, row); ctx.quadraticCurveTo(wx + 22, row - 6, wx + 44, row); ctx.stroke();
           }
         }
 
         // Boats
         for (const b of BOATS) {
-          ctx.save();
-          ctx.translate(b.x, b.y);
+          ctx.save(); ctx.translate(b.x, b.y);
           ctx.fillStyle = b.col;
-          ctx.beginPath();
-          ctx.moveTo(-24, -6); ctx.lineTo(24, -6); ctx.lineTo(14, 9); ctx.lineTo(-14, 9); ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = '#0d4f66';
-          ctx.fillRect(-8, -14, 16, 8);
+          ctx.beginPath(); ctx.moveTo(-24, -6); ctx.lineTo(24, -6); ctx.lineTo(14, 9); ctx.lineTo(-14, 9); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#0d4f66'; ctx.fillRect(-8, -14, 16, 8);
           ctx.restore();
         }
 
-        // Sandy beach & sea wall
-        ctx.fillStyle = '#edd8a8';
-        ctx.fillRect(-400, SEA_Y, WORLD_W + 800, BEACH_Y - SEA_Y);
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(-400, SEA_Y - 4, WORLD_W + 800, 6); // foam line
-        // Corniche promenade wall
-        ctx.fillStyle = '#d9ccb2';
-        ctx.fillRect(0, BEACH_Y - 12, WORLD_W, 48);
+        // Beach & Corniche wall
+        ctx.fillStyle = '#edd8a8'; ctx.fillRect(-400, SEA_Y, WORLD_W + 800, BEACH_Y - SEA_Y);
+        ctx.fillStyle = '#fff'; ctx.fillRect(-400, SEA_Y - 4, WORLD_W + 800, 6);
+        ctx.fillStyle = '#d9ccb2'; ctx.fillRect(0, BEACH_Y - 12, WORLD_W, 48);
 
-        // Beach umbrellas at Stanley & Gleem
+        // Beach umbrellas
         const umbColors = ['#e74c3c', '#3498db', '#f5b800', '#2ecc71'];
-        for (let i = 0; i < 12; i++) {
-          const ux = 1480 + i * 75;
-          if (Math.abs(ux - 1808) < 95) continue;
+        for (let i = 0; i < 16; i++) {
+          const ux = 1460 + i * 78;
+          if (Math.abs(ux - 1849) < 95 || Math.abs(ux - 2560) < 95) continue;
           ctx.fillStyle = umbColors[i % umbColors.length];
-          ctx.beginPath();
-          ctx.arc(ux, 336 + (i % 2) * 10, 15, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(ux, 336 + (i % 2) * 10, 15, 0, Math.PI * 2); ctx.fill();
         }
 
-        // 2) Ground sidewalk base
-        ctx.fillStyle = '#cfc3a7';
-        ctx.fillRect(0, 410, WORLD_W, WORLD_H - 410);
+        // Sidewalks
+        ctx.fillStyle = '#cfc3a7'; ctx.fillRect(0, 412, WORLD_W, WORLD_H - 412);
 
-        // 3) Roads
+        // Roads
         ctx.fillStyle = '#2d343d';
+        for (const r of H_ROADS) ctx.fillRect(0, r.y, WORLD_W, r.h);
+        for (const r of V_ROADS) ctx.fillRect(r.x, 412, r.w, WORLD_H - 412);
+
+        // Dashed markings + painted Arabic street names
+        ctx.strokeStyle = 'rgba(255, 224, 130, 0.72)'; ctx.lineWidth = 3; ctx.setLineDash([22, 22]);
+        for (const r of H_ROADS) { ctx.beginPath(); ctx.moveTo(0, r.y + r.h / 2); ctx.lineTo(WORLD_W, r.y + r.h / 2); ctx.stroke(); }
+        for (const r of V_ROADS) { ctx.beginPath(); ctx.moveTo(r.x + r.w / 2, 412); ctx.lineTo(r.x + r.w / 2, WORLD_H); ctx.stroke(); }
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.font = 'bold 18px "Segoe UI", Tahoma, sans-serif'; ctx.textAlign = 'center';
         for (const r of H_ROADS) {
-          ctx.fillRect(0, r.y, WORLD_W, r.h);
-        }
-        for (const r of V_ROADS) {
-          ctx.fillRect(r.x, 410, r.w, WORLD_H - 410);
+          for (let sx = 640; sx < WORLD_W - 200; sx += 920) ctx.fillText(r.name, sx, r.y + r.h - 14);
         }
 
-        // Dashed lane markings
-        ctx.strokeStyle = 'rgba(255, 224, 130, 0.72)';
-        ctx.lineWidth = 3;
-        ctx.setLineDash([22, 22]);
-        for (const r of H_ROADS) {
-          ctx.beginPath();
-          ctx.moveTo(0, r.y + r.h / 2);
-          ctx.lineTo(WORLD_W, r.y + r.h / 2);
-          ctx.stroke();
-        }
-        for (const r of V_ROADS) {
-          ctx.beginPath();
-          ctx.moveTo(r.x + r.w / 2, 410);
-          ctx.lineTo(r.x + r.w / 2, WORLD_H);
-          ctx.stroke();
-        }
-        ctx.setLineDash([]);
+        // Alexandria Tram Track (Raml -> San Stefano)
+        ctx.fillStyle = '#9aa0a6'; ctx.fillRect(500, TRAM_Y - 12, 1820, 24);
+        ctx.strokeStyle = '#3a4046'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(500, TRAM_Y - 7); ctx.lineTo(2320, TRAM_Y - 7); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(500, TRAM_Y + 7); ctx.lineTo(2320, TRAM_Y + 7); ctx.stroke();
+
+        // Moving Classic Yellow/Blue Alexandria Tram!
+        ctx.save(); ctx.translate(TRAM.x, TRAM_Y);
+        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(-72, -11, 148, 28);
+        ctx.fillStyle = '#f5b800';
+        ctx.beginPath(); ctx.roundRect(-72, -14, 68, 28, 5); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(4, -14, 68, 28, 5); ctx.fill();
+        ctx.fillStyle = '#1976d2'; ctx.fillRect(-72, 2, 68, 8); ctx.fillRect(4, 2, 68, 8);
+        ctx.fillStyle = '#263238'; ctx.fillRect(-4, -5, 8, 10);
+        ctx.fillStyle = '#111'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('ترام إسكندرية', 38, -2);
+        ctx.fillText('محطة الرمل', -38, -2);
+        ctx.restore();
 
         // Skid marks
         for (const s of state.skids) {
@@ -1847,379 +1883,253 @@
           ctx.fillRect(s.x - 4, s.y - 4, 8, 8);
         }
 
-        // 4) Service Stations (Gas, Wash, Garage, Tea)
+        // Service stations
         for (const st of STATIONS) {
-          ctx.save();
-          ctx.translate(st.x, st.y);
+          ctx.save(); ctx.translate(st.x, st.y);
           const col = st.type === 'gas' ? '#2ecc71' : (st.type === 'wash' ? '#3498db' : (st.type === 'fix' ? '#f39c12' : '#c07a45'));
           const ico = st.type === 'gas' ? '⛽' : (st.type === 'wash' ? '🧽' : (st.type === 'fix' ? '🔧' : '☕'));
-          ctx.fillStyle = 'rgba(22,29,36,0.72)';
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.roundRect(-58, -42, 116, 84, 14);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.font = 'bold 24px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
+          ctx.fillStyle = 'rgba(20,27,34,0.82)'; ctx.strokeStyle = col; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(-60, -40, 120, 80, 14); ctx.fill(); ctx.stroke();
+          ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(ico, 0, -10);
-          ctx.fillStyle = '#fff';
-          ctx.font = 'bold 12px "Segoe UI", Tahoma, sans-serif';
-          ctx.fillText(st.name, 0, 20);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 12px "Segoe UI", Tahoma, sans-serif';
+          ctx.fillText(st.name, 0, 19);
           ctx.restore();
         }
 
-        // 5) City Buildings
+        // Buildings with rooftop AC units & subtle details
         for (const b of BUILDINGS) {
-          ctx.fillStyle = 'rgba(0,0,0,0.2)';
-          ctx.fillRect(b.x + 8, b.y + 8, b.w, b.h);
-          ctx.fillStyle = b.color;
-          ctx.fillRect(b.x, b.y, b.w, b.h);
-          ctx.fillStyle = b.roof;
-          ctx.fillRect(b.x + 10, b.y + 10, b.w - 20, b.h - 20);
+          ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(b.x + 8, b.y + 8, b.w, b.h);
+          ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h);
+          ctx.fillStyle = b.roof; ctx.fillRect(b.x + 10, b.y + 10, b.w - 20, b.h - 20);
+          ctx.fillStyle = 'rgba(255,255,255,0.14)';
+          for (let wx = b.x + 22; wx < b.x + b.w - 30; wx += 44) {
+            ctx.fillRect(wx, b.y + 20, 18, 12);
+          }
           if (b.label) {
-            ctx.fillStyle = 'rgba(255,255,255,0.68)';
-            ctx.font = 'bold 16px "Segoe UI", Tahoma, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 5);
+            ctx.fillStyle = 'rgba(255,255,255,0.78)';
+            ctx.font = 'bold 15px "Segoe UI", Tahoma, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 6);
           }
         }
 
-        // 6) Iconic Landmarks
+        // Iconic Landmarks
         for (const lm of LANDMARKS) {
-          ctx.save();
-          ctx.translate(lm.x, lm.y);
+          ctx.save(); ctx.translate(lm.x, lm.y);
           if (lm.kind === 'citadel') {
-            ctx.fillStyle = '#e6d3ad';
-            ctx.fillRect(-52, -55, 104, 62);
-            ctx.fillStyle = '#c4a875';
-            ctx.fillRect(-62, -62, 22, 22);
-            ctx.fillRect(40, -62, 22, 22);
-            ctx.fillRect(-20, -76, 40, 24);
+            ctx.fillStyle = '#e6d3ad'; ctx.fillRect(-52, -55, 104, 62);
+            ctx.fillStyle = '#c4a875'; ctx.fillRect(-62, -62, 22, 22); ctx.fillRect(40, -62, 22, 22); ctx.fillRect(-20, -76, 40, 24);
           } else if (lm.kind === 'biblio') {
-            ctx.fillStyle = '#2980b9';
-            ctx.beginPath(); ctx.ellipse(0, -45, 58, 30, -0.1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#2980b9'; ctx.beginPath(); ctx.ellipse(0, -44, 58, 29, -0.1, 0, Math.PI * 2); ctx.fill();
             ctx.strokeStyle = '#d4f1f9'; ctx.lineWidth = 3; ctx.stroke();
           } else if (lm.kind === 'bridge') {
-            // Stanley Bridge towers
-            ctx.fillStyle = '#efe2c6';
-            ctx.fillRect(-90, -100, 180, 18);
-            ctx.fillRect(-75, -138, 22, 42);
-            ctx.fillRect(53, -138, 22, 42);
-            ctx.fillStyle = '#8b5e3c';
-            ctx.fillRect(-78, -144, 28, 10);
-            ctx.fillRect(50, -144, 28, 10);
+            ctx.fillStyle = '#efe2c6'; ctx.fillRect(-90, -100, 180, 18);
+            ctx.fillRect(-75, -138, 22, 42); ctx.fillRect(53, -138, 22, 42);
+            ctx.fillStyle = '#8b5e3c'; ctx.fillRect(-78, -144, 28, 10); ctx.fillRect(50, -144, 28, 10);
+          } else if (lm.kind === 'towers') {
+            // San Stefano twin towers!
+            ctx.fillStyle = '#c8d6e5'; ctx.fillRect(-52, -88, 36, 70); ctx.fillRect(16, -88, 36, 70);
+            ctx.fillStyle = '#f5b800'; ctx.fillRect(-22, -64, 44, 16);
           } else if (lm.kind === 'palace') {
-            ctx.fillStyle = '#d97a7a';
-            ctx.fillRect(-56, -68, 112, 44);
-            ctx.fillStyle = '#f5e1c8';
-            ctx.beginPath(); ctx.arc(0, -68, 22, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = '#d97a7a'; ctx.fillRect(-58, -66, 116, 44);
+            ctx.fillStyle = '#f5e1c8'; ctx.beginPath(); ctx.arc(0, -66, 22, Math.PI, 0); ctx.fill();
+          } else if (lm.kind === 'pillar') {
+            ctx.fillStyle = '#d4a373'; ctx.beginPath(); ctx.arc(0, -34, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#faedcd'; ctx.lineWidth = 3; ctx.stroke();
           }
-          // Landmark sign
-          ctx.fillStyle = 'rgba(20,27,34,0.82)';
-          ctx.beginPath();
-          ctx.roundRect(-60, -18, 120, 24, 8);
-          ctx.fill();
-          ctx.fillStyle = '#ffd447';
-          ctx.font = 'bold 12px "Segoe UI", Tahoma, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(lm.name, 0, -6);
+          ctx.fillStyle = 'rgba(18,25,32,0.88)';
+          ctx.beginPath(); ctx.roundRect(-64, -16, 128, 24, 8); ctx.fill();
+          ctx.fillStyle = '#ffd447'; ctx.font = 'bold 12px "Segoe UI", Tahoma, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(lm.name, 0, -4);
           ctx.restore();
         }
 
-        // Palm trees
+        // Palms
         for (const p of PALMS) {
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.fillStyle = 'rgba(0,0,0,0.16)';
-          ctx.beginPath(); ctx.ellipse(6, 6, 18, 12, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.save(); ctx.translate(p.x, p.y);
+          ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(6, 6, 18, 12, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#2e7d32';
           for (let i = 0; i < 6; i++) {
-            ctx.save();
-            ctx.rotate((i * Math.PI) / 3 + Math.sin(state.time * 1.6 + p.x) * 0.05);
-            ctx.beginPath(); ctx.ellipse(12, 0, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
+            ctx.save(); ctx.rotate((i * Math.PI) / 3 + Math.sin(state.time * 1.6 + p.x) * 0.05);
+            ctx.beginPath(); ctx.ellipse(12, 0, 14, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
           }
-          ctx.fillStyle = '#6d4c41';
-          ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#6d4c41'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
 
-        // 7) Active Mission Markers (Passenger / Bags / Destination)
+        // Mission markers
         const m = state.mission;
         if (m) {
           const pulse = 1 + Math.sin(state.time * 5) * 0.14;
           if (m.phase === 'pickup') {
-            // Glowing pickup zone
-            ctx.strokeStyle = m.isVip ? '#ffd447' : '#2ecc71';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.arc(m.px, m.py, 38 * pulse, 0, Math.PI * 2);
-            ctx.stroke();
-
-            // Passenger sprite if not loaded yet
+            ctx.strokeStyle = m.isVip ? '#ffd447' : '#2ecc71'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(m.px, m.py, 38 * pulse, 0, Math.PI * 2); ctx.stroke();
             if (!m.paxLoaded) {
-              ctx.fillStyle = m.paxColor;
-              ctx.beginPath(); ctx.arc(m.px, m.py, 11, 0, Math.PI * 2); ctx.fill();
-              ctx.fillStyle = '#f5cba7';
-              ctx.beginPath(); ctx.arc(m.px, m.py - 12, 7, 0, Math.PI * 2); ctx.fill();
-              ctx.fillStyle = '#fff';
-              ctx.font = 'bold 12px "Segoe UI", Tahoma, sans-serif';
-              ctx.textAlign = 'center';
+              ctx.fillStyle = m.paxColor; ctx.beginPath(); ctx.arc(m.px, m.py, 11, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#f5cba7'; ctx.beginPath(); ctx.arc(m.px, m.py - 12, 7, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#fff'; ctx.font = 'bold 12px "Segoe UI", Tahoma, sans-serif'; ctx.textAlign = 'center';
               ctx.fillText((m.isVip ? '⭐ ' : '') + m.paxName, m.px, m.py - 28);
             }
-            // Suitcases waiting on ground
             for (let i = 0; i < m.bagsGround; i++) {
-              const bx = m.px + 22 + i * 16;
-              const by = m.py + 8;
-              ctx.fillStyle = '#8b4513';
-              ctx.strokeStyle = '#ffd447';
-              ctx.lineWidth = 2;
+              const bx = m.px + 22 + i * 16, by = m.py + 8;
+              ctx.fillStyle = '#8b4513'; ctx.strokeStyle = '#ffd447'; ctx.lineWidth = 2;
               ctx.beginPath(); ctx.roundRect(bx - 7, by - 6, 14, 12, 3); ctx.fill(); ctx.stroke();
             }
           } else {
-            // Dropoff glowing zone
-            ctx.fillStyle = 'rgba(245, 184, 0, 0.2)';
-            ctx.strokeStyle = '#ffd447';
-            ctx.lineWidth = 5;
-            ctx.beginPath();
-            ctx.arc(m.dx, m.dy, 54 * pulse, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#fff';
-            ctx.font = 'bold 14px "Segoe UI", Tahoma, sans-serif';
-            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(245, 184, 0, 0.2)'; ctx.strokeStyle = '#ffd447'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(m.dx, m.dy, 54 * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 14px "Segoe UI", Tahoma, sans-serif'; ctx.textAlign = 'center';
             ctx.fillText(`🏁 نزّل هنا: ${m.toName}`, m.dx, m.dy - 64);
           }
         }
 
-        // 8) Traffic Cars
+        // Traffic
         for (const car of state.traffic) {
-          ctx.save();
-          ctx.translate(car.x, car.y);
-          const ang = Math.atan2(car.vy, car.vx);
-          ctx.rotate(ang);
-          ctx.fillStyle = 'rgba(0,0,0,0.28)';
-          ctx.fillRect(-car.len / 2 + 3, -car.wid / 2 + 4, car.len, car.wid);
-          ctx.fillStyle = car.col;
-          ctx.beginPath(); ctx.roundRect(-car.len / 2, -car.wid / 2, car.len, car.wid, 6); ctx.fill();
-          ctx.fillStyle = '#1e272e';
-          ctx.fillRect(-car.len / 4, -car.wid / 2 + 3, car.len * 0.45, car.wid - 6);
+          ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(Math.atan2(car.vy, car.vx));
+          ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(-car.len / 2 + 3, -car.wid / 2 + 4, car.len, car.wid);
+          ctx.fillStyle = car.col; ctx.beginPath(); ctx.roundRect(-car.len / 2, -car.wid / 2, car.len, car.wid, 6); ctx.fill();
+          ctx.fillStyle = '#1e272e'; ctx.fillRect(-car.len / 4, -car.wid / 2 + 3, car.len * 0.45, car.wid - 6);
           ctx.restore();
         }
 
-        // 9) Alexandria Yellow & Black Taxi
         drawTaxi(state.taxi);
+        if (!state.helper.inTaxi) drawHelper(state.helper);
 
-        // 10) Helper Friend Character
-        if (!state.helper.inTaxi) {
-          drawHelper(state.helper);
-        }
-
-        // 11) Particles & Popups
+        // Particles & Popups
         for (const p of state.particles) {
-          ctx.globalAlpha = Math.max(0, p.life);
-          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
           ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
         }
         ctx.globalAlpha = 1;
-
         for (const pop of state.popups) {
           ctx.globalAlpha = Math.max(0, Math.min(1, pop.life));
-          ctx.font = 'bold 14px "Segoe UI", Tahoma, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#111';
-          ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
-          ctx.fillStyle = pop.color;
-          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.font = 'bold 14px "Segoe UI", Tahoma, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillStyle = '#111'; ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+          ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y);
         }
         ctx.globalAlpha = 1;
 
-        // Floating bubbles
         drawBubble(state.taxi.x, state.taxi.y - 42, state.taxi.bubble, state.taxi.bubbleTimer);
-        if (!state.helper.inTaxi) {
-          drawBubble(state.helper.x, state.helper.y - 34, state.helper.bubble, state.helper.bubbleTimer);
-        }
+        if (!state.helper.inTaxi) drawBubble(state.helper.x, state.helper.y - 34, state.helper.bubble, state.helper.bubbleTimer);
 
         ctx.restore();
 
-        // Day / Sunset / Night tint overlay
-        if (timeOfDay === 1) {
-          ctx.fillStyle = 'rgba(255, 130, 50, 0.16)';
-          ctx.fillRect(0, 0, viewW, viewH);
-        } else if (timeOfDay === 2) {
-          ctx.fillStyle = 'rgba(8, 18, 38, 0.44)';
-          ctx.fillRect(0, 0, viewW, viewH);
-        }
+        // Day/Sunset/Night overlay
+        if (timeOfDay === 1) { ctx.fillStyle = 'rgba(255, 130, 50, 0.16)'; ctx.fillRect(0, 0, viewW, viewH); }
+        else if (timeOfDay === 2) { ctx.fillStyle = 'rgba(8, 18, 38, 0.42)'; ctx.fillRect(0, 0, viewW, viewH); }
 
-        // Off-screen target arrow guide
+        // Target arrow guide
         if (mode !== 'menu' && m) {
-          const tx = m.phase === 'pickup' ? m.px : m.dx;
-          const ty = m.phase === 'pickup' ? m.py : m.dy;
+          const tx = m.phase === 'pickup' ? m.px : m.dx, ty = m.phase === 'pickup' ? m.py : m.dy;
           const sx = tx + offX, sy = ty + offY;
-          if (sx < 40 || sx > viewW - 40 || sy < 70 || sy > viewH - 70) {
+          if (sx < 40 || sx > viewW - 40 || sy < 80 || sy > viewH - 120) {
             const ang = Math.atan2(ty - cam.y, tx - cam.x);
-            const r = Math.min(viewW, viewH) * 0.36;
-            const ax = viewW / 2 + Math.cos(ang) * r;
-            const ay = viewH / 2 + Math.sin(ang) * r;
-            ctx.save();
-            ctx.translate(ax, ay);
-            ctx.rotate(ang);
+            const r = Math.min(viewW, viewH) * 0.32;
+            const ax = viewW / 2 + Math.cos(ang) * r, ay = viewH / 2 + Math.sin(ang) * r;
+            ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
             ctx.fillStyle = m.phase === 'pickup' ? '#2ecc71' : '#ffd447';
-            ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -11); ctx.lineTo(-6, 0); ctx.lineTo(-10, 11); ctx.closePath();
-            ctx.fill();
+            ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -11); ctx.lineTo(-6, 0); ctx.lineTo(-10, 11); ctx.closePath(); ctx.fill();
             ctx.restore();
           }
         }
 
-        // Mini-map (top-left on desktop / small bottom-right corner on mobile)
         if (mode !== 'menu') drawMinimap();
       }
 
       function drawTaxi(t) {
-        ctx.save();
-        ctx.translate(t.x, t.y);
-        ctx.rotate(t.angle);
-
-        // Headlights glow at sunset/night
+        ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.angle);
         if (timeOfDay >= 1) {
-          const grad = ctx.createLinearGradient(25, 0, 150, 0);
-          grad.addColorStop(0, 'rgba(255, 240, 160, 0.5)');
-          grad.addColorStop(1, 'rgba(255, 240, 160, 0)');
+          const grad = ctx.createLinearGradient(25, 0, 165, 0);
+          grad.addColorStop(0, 'rgba(255, 240, 160, 0.52)'); grad.addColorStop(1, 'rgba(255, 240, 160, 0)');
           ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.moveTo(26, -12); ctx.lineTo(150, -52); ctx.lineTo(150, 52); ctx.lineTo(26, 12);
-          ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(26, -12); ctx.lineTo(165, -56); ctx.lineTo(165, 56); ctx.lineTo(26, 12); ctx.closePath(); ctx.fill();
         }
-
-        // Shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.34)';
-        ctx.beginPath(); ctx.roundRect(-27, -14, 58, 32, 8); ctx.fill();
-
-        // Body (classic Alexandria black + yellow taxi!)
+        ctx.fillStyle = 'rgba(0,0,0,0.34)'; ctx.beginPath(); ctx.roundRect(-27, -14, 58, 32, 8); ctx.fill();
+        ctx.fillStyle = '#181c20'; ctx.beginPath(); ctx.roundRect(-29, -15, 58, 30, 8); ctx.fill();
+        ctx.fillStyle = '#f5b800'; ctx.fillRect(-16, -15, 32, 30);
         ctx.fillStyle = '#181c20';
-        ctx.beginPath(); ctx.roundRect(-29, -15, 58, 30, 8); ctx.fill();
-        ctx.fillStyle = '#f5b800';
-        ctx.fillRect(-16, -15, 32, 30);
-
-        // Checker stripe along sides
-        ctx.fillStyle = '#181c20';
-        for (let i = -14; i < 14; i += 6) {
-          ctx.fillRect(i, -15, 3, 3);
-          ctx.fillRect(i + 3, 12, 3, 3);
+        for (let i = -14; i < 14; i += 6) { ctx.fillRect(i, -15, 3, 3); ctx.fillRect(i + 3, 12, 3, 3); }
+        ctx.fillStyle = '#5da9c9'; ctx.fillRect(8, -11, 10, 22); ctx.fillRect(-20, -10, 8, 20);
+        // Glowing red brake lights when pressing brake pedal!
+        if (t.braking) {
+          ctx.fillStyle = '#ff2b2b';
+          ctx.fillRect(-31, -13, 4, 8); ctx.fillRect(-31, 5, 4, 8);
+          ctx.fillStyle = 'rgba(255, 43, 43, 0.35)';
+          ctx.beginPath(); ctx.arc(-32, -9, 10, 0, Math.PI * 2); ctx.arc(-32, 9, 10, 0, Math.PI * 2); ctx.fill();
         }
-
-        // Windshield & rear glass
-        ctx.fillStyle = '#5da9c9';
-        ctx.fillRect(8, -11, 10, 22);
-        ctx.fillRect(-20, -10, 8, 20);
-
-        // Roof light "TAXI"
         ctx.fillStyle = (state.mission && state.mission.phase === 'pickup') ? '#2ecc71' : '#ffe066';
         ctx.fillRect(-4, -7, 8, 14);
-
-        // Dust/dirt overlay if clean is low!
         if (t.clean < 75) {
           ctx.fillStyle = `rgba(110, 85, 55, ${(1 - t.clean / 100) * 0.55})`;
           ctx.beginPath(); ctx.roundRect(-29, -15, 58, 30, 8); ctx.fill();
         }
-
-        // Horn ring FX
         if (t.hornTimer > 0) {
-          ctx.strokeStyle = `rgba(255, 212, 71, ${t.hornTimer * 2})`;
-          ctx.lineWidth = 3;
+          ctx.strokeStyle = `rgba(255, 212, 71, ${t.hornTimer * 2})`; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(28, 0, (0.5 - t.hornTimer) * 90, -0.8, 0.8); ctx.stroke();
         }
-
         ctx.restore();
       }
 
       function drawHelper(h) {
-        ctx.save();
-        ctx.translate(h.x, h.y);
+        ctx.save(); ctx.translate(h.x, h.y);
         const bob = Math.sin(h.walkPhase) * 2.5;
-        ctx.fillStyle = 'rgba(0,0,0,0.28)';
-        ctx.beginPath(); ctx.ellipse(0, 10, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
-
-        // Shirt (bright teal so easy to spot!)
+        ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0, 10, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = h.boostTimer > 0 ? '#2ecc71' : '#18a0c2';
         ctx.beginPath(); ctx.arc(0, bob, 11, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-
-        // Head
-        ctx.fillStyle = '#f5cba7';
-        ctx.beginPath(); ctx.arc(0, -10 + bob, 7, 0, Math.PI * 2); ctx.fill();
-
-        // Carrying suitcase overhead
+        ctx.fillStyle = '#f5cba7'; ctx.beginPath(); ctx.arc(0, -10 + bob, 7, 0, Math.PI * 2); ctx.fill();
         if (h.carrying > 0) {
-          ctx.fillStyle = '#8b4513';
-          ctx.strokeStyle = '#ffd447';
-          ctx.lineWidth = 2;
+          ctx.fillStyle = '#8b4513'; ctx.strokeStyle = '#ffd447'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.roundRect(-9, -29 + bob, 18, 12, 3); ctx.fill(); ctx.stroke();
         }
-
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 11px "Segoe UI", Tahoma, sans-serif';
-        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px "Segoe UI", Tahoma, sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('صاحبك', 0, 26);
         ctx.restore();
       }
 
       function drawBubble(x, y, text, timer) {
         if (!text || timer <= 0) return;
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, timer);
+        ctx.save(); ctx.globalAlpha = Math.min(1, timer);
         ctx.font = 'bold 12px "Segoe UI", Tahoma, sans-serif';
         const w = Math.max(60, ctx.measureText(text).width + 20);
-        ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.roundRect(x - w / 2, y - 24, w, 24, 9); ctx.fill();
-        ctx.fillStyle = '#161d24';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 24, w, 24, 9); ctx.fill();
+        ctx.fillStyle = '#161d24'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(text, x, y - 12);
         ctx.restore();
       }
 
       function drawMinimap() {
-        const mw = viewW < 600 ? 112 : 156;
+        // Place neatly at top-left below HUD so it never collides with wheel/pedals!
+        const mw = viewW < 640 ? 116 : 162;
         const mh = mw * (WORLD_H / WORLD_W);
         const mx = 12;
-        const my = viewH - mh - (window.matchMedia('(pointer: coarse)').matches ? 96 : 16);
+        const my = viewW < 640 ? 116 : 96;
 
-        ctx.save();
-        ctx.translate(mx, my);
-        ctx.fillStyle = 'rgba(15, 22, 28, 0.85)';
-        ctx.strokeStyle = 'rgba(245, 184, 0, 0.5)';
-        ctx.lineWidth = 2;
+        ctx.save(); ctx.translate(mx, my);
+        ctx.fillStyle = 'rgba(15, 22, 28, 0.86)'; ctx.strokeStyle = 'rgba(245, 184, 0, 0.55)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.roundRect(0, 0, mw, mh, 10); ctx.fill(); ctx.stroke();
 
         const sx = mw / WORLD_W, sy = mh / WORLD_H;
-        // Sea strip
-        ctx.fillStyle = '#0d6e8a';
-        ctx.fillRect(2, 2, mw - 4, SEA_Y * sy);
-        // Gas stations
+        ctx.fillStyle = '#0d6e8a'; ctx.fillRect(2, 2, mw - 4, SEA_Y * sy);
+        // Tram line on radar
+        ctx.fillStyle = 'rgba(245,184,0,0.45)'; ctx.fillRect(500 * sx, TRAM_Y * sy - 1, 1820 * sx, 2);
         for (const st of STATIONS) {
           ctx.fillStyle = st.type === 'gas' ? '#2ecc71' : (st.type === 'wash' ? '#3498db' : '#f39c12');
           ctx.fillRect(st.x * sx - 2, st.y * sy - 2, 4, 4);
         }
-        // Mission target
         if (state.mission) {
           const tx = state.mission.phase === 'pickup' ? state.mission.px : state.mission.dx;
           const ty = state.mission.phase === 'pickup' ? state.mission.py : state.mission.dy;
           ctx.fillStyle = state.mission.phase === 'pickup' ? '#2ecc71' : '#ffd447';
           ctx.beginPath(); ctx.arc(tx * sx, ty * sy, 4, 0, Math.PI * 2); ctx.fill();
         }
-        // Taxi dot
-        ctx.fillStyle = '#f5b800';
-        ctx.beginPath(); ctx.arc(state.taxi.x * sx, state.taxi.y * sy, 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f5b800'; ctx.beginPath(); ctx.arc(state.taxi.x * sx, state.taxi.y * sy, 3.8, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
       // ============================================================
-      // 12) HUD & SHOP UI
+      // 11) HUD & SHOP UI
       // ============================================================
       function updateHUD() {
         document.getElementById('hudMoney').textContent = Math.floor(state.money);
@@ -2235,19 +2145,23 @@
         setBar('barClean', state.taxi.clean, '#3498db');
         setBar('barHp', state.taxi.hp, '#f1c40f');
 
+        // Speedometer & gear pill
+        const kmh = Math.round(Math.abs(state.taxi.speed) * 0.36);
+        document.getElementById('speedNum').textContent = kmh;
+        const gp = document.getElementById('gearPill');
+        if (state.taxi.speed < -6) { gp.textContent = 'R'; gp.classList.add('rev'); }
+        else if (Math.abs(state.taxi.speed) < 4) { gp.textContent = 'N'; gp.classList.remove('rev'); }
+        else { gp.textContent = 'D'; gp.classList.remove('rev'); }
+
         const mb = document.getElementById('missionBanner');
         const m = state.mission;
         if (m) {
-          if (m.phase === 'pickup') {
-            mb.innerHTML = m.paxLoaded
-              ? `🧳 <span>${m.paxName}</span> في التاكسي — باقي تحميل الشنط: <span>${m.bagsLoaded}/${m.bagsTotal}</span>`
-              : `📍 روح عند <span>${m.fromName}</span> خُد ${m.isVip ? '⭐ زبون VIP ' : ''}<span>${m.paxName}</span> (${m.bagsTotal} شنط • ${m.fare} ج.م)`;
-          } else {
-            mb.innerHTML = `🏁 وصّل <span>${m.paxName}</span> إلى <span>${m.toName}</span>! (${m.fare} ج.م + بقشيش)`;
-          }
+          mb.innerHTML = m.phase === 'pickup'
+            ? (m.paxLoaded
+                ? `🧳 <span>${m.paxName}</span> في التاكسي — باقي الشنط: <span>${m.bagsLoaded}/${m.bagsTotal}</span>`
+                : `📍 روح <span>${m.fromName}</span> خُد ${m.isVip ? '⭐ VIP ' : ''}<span>${m.paxName}</span> (${m.bagsTotal} شنط • ${m.fare} ج.م)`)
+            : `🏁 وصّل <span>${m.paxName}</span> إلى <span>${m.toName}</span>! (${m.fare} ج.م + بقشيش)`;
         }
-
-        // Low warning hint
         if (state.taxi.fuel < 22) mb.innerHTML += ' • <span style="color:#ff6b6b">⛽ بنزين قليل!</span>';
         else if (state.taxi.clean < 25) mb.innerHTML += ' • <span style="color:#4dd8f5">🧽 التاكسي متسخ!</span>';
 
@@ -2255,60 +2169,33 @@
         document.getElementById('hudRoomPill').classList.toggle('hidden', !isRoom);
         document.getElementById('hudRoomPill').textContent = isRoom ? `🔑 ${roomCode}` : '';
         document.getElementById('btnInviteInGame').classList.toggle('hidden', !isRoom);
-
         document.getElementById('btnRole').classList.toggle('hidden', mode !== 'ai');
         document.getElementById('hudRoleLabel').textContent = myRole === 'driver' ? 'سواق' : 'مساعد';
 
-        // Touch controls switch
-        const tc = document.getElementById('touchControls');
+        // Switch cockpit between Driver (wheel/buttons + pedals) and Helper (d-pad + action)
         const isHelper = myRole === 'helper';
-        tc.classList.toggle('active', mode !== 'menu');
-        document.getElementById('touchDriverLeft').classList.toggle('hidden', isHelper);
-        document.getElementById('touchDriverRight').classList.toggle('hidden', isHelper);
-        document.getElementById('touchHelperLeft').classList.toggle('hidden', !isHelper);
-        document.getElementById('touchHelperRight').classList.toggle('hidden', !isHelper);
-
-        const ch = document.getElementById('controlsHint');
-        if (mode === 'local') {
-          ch.innerHTML = '<strong>السواق:</strong> WASD/الأسهم + Space كلاكس &nbsp;|&nbsp; <strong>المساعد:</strong> IJKL + U مساعدة + O اركب';
-        } else if (mode === 'online_guest') {
-          ch.innerHTML = '<strong>إنت المساعد:</strong> WASD/الأسهم للحركة • <strong>E</strong> شنطة/تنظيف/بنزين • <strong>R</strong> اركب التاكسي';
-        } else {
-          ch.innerHTML = '<strong>السواقة:</strong> WASD أو الأسهم • <strong>Space</strong> كلاكس • <strong>E</strong> مساعدة سريعة • <strong>R</strong> اركب/انزل';
-        }
+        document.getElementById('driverSteerCluster').classList.toggle('hidden', isHelper);
+        document.getElementById('driverPedalsCluster').classList.toggle('hidden', isHelper);
+        document.getElementById('helperMoveCluster').classList.toggle('hidden', !isHelper);
+        document.getElementById('helperActionCluster').classList.toggle('hidden', !isHelper);
       }
 
       function renderShop() {
         document.getElementById('shopMoney').textContent = Math.floor(state.money);
-        const list = document.getElementById('shopList');
-        list.innerHTML = '';
+        const list = document.getElementById('shopList'); list.innerHTML = '';
         for (const u of UPGRADE_DEFS) {
           const lvl = state.upgrades[u.key] || 0;
           const cost = u.baseCost + lvl * 110;
-          const row = document.createElement('div');
-          row.className = 'upgrade-item';
+          const row = document.createElement('div'); row.className = 'upgrade-item';
           row.innerHTML = `
-            <div class="upgrade-info">
-              <strong>${u.name} (مستوى ${lvl}/${u.max})</strong>
-              <small>${u.desc}</small>
-            </div>
-            <button class="btn btn-sm ${lvl >= u.max ? 'btn-dark' : 'btn-primary'}" ${lvl >= u.max ? 'disabled' : ''}>
-              ${lvl >= u.max ? 'أقصى مستوى ✓' : cost + ' ج.م'}
-            </button>
+            <div class="upgrade-info"><strong>${u.name} (مستوى ${lvl}/${u.max})</strong><small>${u.desc}</small></div>
+            <button class="btn btn-sm ${lvl >= u.max ? 'btn-dark' : 'btn-primary'}" ${lvl >= u.max ? 'disabled' : ''}>${lvl >= u.max ? 'أقصى مستوى ✓' : cost + ' ج.م'}</button>
           `;
           if (lvl < u.max) {
             row.querySelector('button').addEventListener('click', () => {
-              if (state.money < cost) {
-                showToast('الفلوس مش كفاية، وصّل زبون كمان!');
-                return;
-              }
-              state.money -= cost;
-              state.upgrades[u.key] = lvl + 1;
-              sfxCoin();
-              persistSave();
-              renderShop();
-              updateHUD();
-              showToast(`✅ تم تطوير: ${u.name}!`);
+              if (state.money < cost) { showToast('الفلوس مش كفاية، وصّل زبون كمان!'); return; }
+              state.money -= cost; state.upgrades[u.key] = lvl + 1;
+              sfxCoin(); persistSave(); renderShop(); updateHUD(); showToast(`✅ تم تطوير: ${u.name}!`);
             });
           }
           list.appendChild(row);
@@ -2318,7 +2205,10 @@
       function enterGame() {
         document.getElementById('menuOverlay').classList.add('hidden');
         document.getElementById('hud').classList.remove('hidden');
+        document.getElementById('cockpit').classList.remove('hidden');
+        document.getElementById('emotesBar').classList.remove('hidden');
         ensureAudio();
+        applySteerModeUI();
         updateHUD();
       }
 
@@ -2326,47 +2216,37 @@
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => showToast('انسخ الكود: ' + txt));
         } else {
-          const ta = document.createElement('textarea');
-          ta.value = txt; document.body.appendChild(ta); ta.select();
-          try { document.execCommand('copy'); showToast(msg); } catch (e) {}
-          ta.remove();
+          const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); showToast(msg); } catch (e) {} ta.remove();
         }
       }
 
       // ============================================================
-      // 13) EVENT LISTENERS
+      // 12) EVENTS
       // ============================================================
+      document.getElementById('optWheel').addEventListener('click', () => setSteerMode('wheel'));
+      document.getElementById('optButtons').addEventListener('click', () => setSteerMode('buttons'));
+      document.getElementById('btnSteerMode').addEventListener('click', () => {
+        setSteerMode(steerMode === 'wheel' ? 'buttons' : 'wheel');
+        showToast(steerMode === 'wheel' ? 'تم التحويل إلى دركسيون + دواسات 🛞' : 'تم التحويل إلى أزرار + دواسات ◀▶');
+      });
+
       document.getElementById('btnPlayAI').addEventListener('click', () => {
-        cleanupPeer();
-        mode = 'ai';
-        myRole = 'driver';
-        resetWorld();
-        enterGame();
-        showToast('يلا بينا يا أسطى! صاحبك الذكي جاهز معاك 🚕');
+        cleanupPeer(); mode = 'ai'; myRole = 'driver'; resetWorld(); enterGame();
+        showToast('يلا بينا! اسوق بالدركسيون والدواسات أو الأسهم 🚕');
       });
-
       document.getElementById('btnPlayLocal').addEventListener('click', () => {
-        cleanupPeer();
-        mode = 'local';
-        myRole = 'driver';
-        resetWorld();
-        enterGame();
-        showToast('لاعب 1: الأسهم/WASD — لاعب 2: IJKL + U!');
+        cleanupPeer(); mode = 'local'; myRole = 'driver'; resetWorld(); enterGame();
+        showToast('لاعب 1: الأسهم/الدركسيون — لاعب 2: IJKL + U!');
       });
-
       document.getElementById('btnCreateRoom').addEventListener('click', createOnlineRoom);
-      document.getElementById('btnJoinRoom').addEventListener('click', () => {
-        joinOnlineRoom(document.getElementById('joinCodeInput').value);
-      });
+      document.getElementById('btnJoinRoom').addEventListener('click', () => joinOnlineRoom(document.getElementById('joinCodeInput').value));
       document.getElementById('btnCopyCode').addEventListener('click', () => copyText(roomCode, '✅ تم نسخ الكود: ' + roomCode));
       document.getElementById('btnCopyInvite').addEventListener('click', () => {
         const base = location.hostname.includes('htmlpreview.github.io')
           ? location.href.split('#')[0]
           : (location.href.split('?')[0].split('#')[0] + '?room=' + encodeURIComponent(roomCode));
-        const txt = location.hostname.includes('htmlpreview.github.io')
-          ? `ادخل معايا لعبة تاكسي إسكندرية بكود: ${roomCode}\n${base}`
-          : base;
-        copyText(txt, '🔗 تم نسخ رابط الدعوة لصاحبك!');
+        copyText(location.hostname.includes('htmlpreview.github.io') ? `ادخل معايا لعبة تاكسي إسكندرية بكود: ${roomCode}\n${base}` : base, '🔗 تم نسخ رابط الدعوة لصاحبك!');
       });
       document.getElementById('btnStartHostNow').addEventListener('click', enterGame);
       document.getElementById('btnCancelRoom').addEventListener('click', () => {
@@ -2380,24 +2260,18 @@
         document.getElementById('btnTime').textContent = TIME_LABELS[timeOfDay];
       });
       document.getElementById('btnSound').addEventListener('click', (e) => {
-        soundOn = !soundOn;
-        e.currentTarget.textContent = soundOn ? '🔊' : '🔇';
+        soundOn = !soundOn; e.currentTarget.textContent = soundOn ? '🔊' : '🔇';
       });
       document.getElementById('btnShop').addEventListener('click', () => {
-        renderShop();
-        document.getElementById('shopOverlay').classList.remove('hidden');
+        renderShop(); document.getElementById('shopOverlay').classList.remove('hidden');
       });
-      document.getElementById('btnCloseShop').addEventListener('click', () => {
-        document.getElementById('shopOverlay').classList.add('hidden');
-      });
-      document.getElementById('btnInviteInGame').addEventListener('click', () => {
-        copyText(roomCode, '🔑 كود الغرفة اتنسخ: ' + roomCode);
-      });
+      document.getElementById('btnCloseShop').addEventListener('click', () => document.getElementById('shopOverlay').classList.add('hidden'));
+      document.getElementById('btnInviteInGame').addEventListener('click', () => copyText(roomCode, '🔑 كود الغرفة اتنسخ: ' + roomCode));
       document.getElementById('btnExitMenu').addEventListener('click', () => {
-        cleanupPeer();
-        mode = 'menu';
+        cleanupPeer(); mode = 'menu';
         document.getElementById('hud').classList.add('hidden');
-        document.getElementById('touchControls').classList.remove('active');
+        document.getElementById('cockpit').classList.add('hidden');
+        document.getElementById('emotesBar').classList.add('hidden');
         document.getElementById('menuRoom').classList.add('hidden');
         document.getElementById('menuMain').classList.remove('hidden');
         document.getElementById('menuOverlay').classList.remove('hidden');
@@ -2407,21 +2281,15 @@
         updateHUD();
         showToast(myRole === 'driver' ? 'إنت دلوقتي السواق 🚕' : 'إنت دلوقتي المساعد 🧳');
       });
-
       document.querySelectorAll('.emote-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const text = btn.getAttribute('data-emote');
-          if (mode === 'online_guest') {
-            setBubble(state.helper, text);
-            if (conn && peerConnected) conn.send({ type: 'emote', text });
-          } else {
-            setBubble(state.taxi, text);
-          }
+          if (mode === 'online_guest') { setBubble(state.helper, text); if (conn && peerConnected) conn.send({ type: 'emote', text }); }
+          else setBubble(state.taxi, text);
           sfxWave();
         });
       });
 
-      // Auto-fill ?room=ALX-XXXX from invite link
       const params = new URLSearchParams(location.search);
       const qRoom = params.get('room');
       if (qRoom) {
@@ -2429,22 +2297,16 @@
         document.getElementById('menuStatus').textContent = 'تم ملء كود الغرفة تلقائياً — اضغط «دخول بكود»!';
       }
 
-      // Start loop
       initTraffic();
       spawnMission();
-      let lastTs = performance.now();
-      let hudTick = 0;
-
+      let lastTs = performance.now(), hudTick = 0;
       function loop(ts) {
         const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
         lastTs = ts;
         update(dt);
         render();
         hudTick += dt;
-        if (hudTick > 0.12 && mode !== 'menu') {
-          hudTick = 0;
-          updateHUD();
-        }
+        if (hudTick > 0.12 && mode !== 'menu') { hudTick = 0; updateHUD(); }
         requestAnimationFrame(loop);
       }
       requestAnimationFrame(loop);
